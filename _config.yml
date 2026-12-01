@@ -19,4 +19,4 @@ defaults:
   - scope: { path: "", type: posts }
     values: { layout: post, lang: en }
 
-exclude: [README.md, Gemfile, Gemfile.lock, vendor]
+exclude: [README.md, CLAUDE.md, Gemfile, Gemfile.lock, vendor]
