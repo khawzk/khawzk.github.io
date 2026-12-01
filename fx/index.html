@@ -74,10 +74,9 @@ nav.top .in{display:flex;align-items:center;gap:18px;height:56px}
 .band{border-bottom:1px solid var(--line)}
 .band.alt{background:var(--paper-2)}
 .sec{display:grid;grid-template-columns:52px minmax(0,1fr);gap:28px;padding-block:64px}
-.vl{writing-mode:vertical-rl;font-family:'Noto Serif JP','Noto Serif SC',serif;font-weight:900;font-size:20px;letter-spacing:.4em;color:var(--ai);border-left:1px solid var(--ai-2);padding-left:12px;align-self:start}
+.vl{font-family:var(--mono);font-weight:500;font-size:13px;letter-spacing:.1em;color:var(--ai);border:1px solid var(--ai-2);padding:4px 8px;border-radius:2px;align-self:start;justify-self:start}
 .vl small{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--mute);font-weight:400;margin-top:10px}
 @media (max-width:700px){.sec{grid-template-columns:minmax(0,1fr);gap:14px;padding-block:44px}
- .vl{writing-mode:horizontal-tb;border-left:0;border-bottom:1px solid var(--ai-2);padding:0 0 8px;font-size:17px;letter-spacing:.25em}
  .vl small{margin:0 0 0 10px}}
 h2{font-size:clamp(32px,4.4vw,48px);margin-bottom:8px;line-height:1.05}
 .sub{color:var(--ink-2);margin:0 0 26px;max-width:68ch}
@@ -239,11 +238,11 @@ footer a{color:var(--ink-2)}
     </div>
     <div class="cta"><a class="btn solid" href="#calc"><span class="en">Open the calculator</span><span class="zh">打开选卡计算器</span></a><a class="btn" href="#naming"><span class="en">Decode the names</span><span class="zh">先看命名规则</span></a></div>
   </div>
-  <div class="diewrap"><canvas id="die" aria-hidden="true"></canvas><div class="seal">算力図鑑</div></div>
+  <div class="diewrap"><canvas id="die" aria-hidden="true"></canvas></div>
 </div></header>
 
 <div class="band alt" id="naming"><div class="in sec">
-  <div class="vl">命名<small>01</small></div>
+  <div class="vl">01</div>
   <div>
     <h2><span class="en">One letter, one era</span><span class="zh">一个字母，就是一个时代</span></h2>
     <p class="sub"><span class="en">NVIDIA names are a letter plus a number. The letter is the architecture, so it tells you the year. The number tells you where the card sits in the line-up.</span><span class="zh">NVIDIA 的型号是“字母 + 数字”。字母代表架构，也就是哪一年的技术；数字代表这张卡的定位。</span></p>
@@ -266,7 +265,7 @@ footer a{color:var(--ink-2)}
 </div></div>
 
 <div class="band" id="map-sec"><div class="in sec">
-  <div class="vl">地図<small>02</small></div>
+  <div class="vl">02</div>
   <div>
     <h2><span class="en">Memory × bandwidth</span><span class="zh">显存 × 带宽地图</span></h2>
     <p class="sub"><span class="en">Up means the model fits. Right means tokens come out faster. Up and to the right is stronger and pricier. The x-axis is logarithmic because R200 is far ahead.</span><span class="zh">纵轴是显存，决定装不装得下模型；横轴是带宽，决定生成速度。越往右上越强，也越贵。横轴用对数刻度，因为 R200 的带宽比其他卡高出很多。</span></p>
@@ -277,7 +276,7 @@ footer a{color:var(--ink-2)}
 </div></div>
 
 <div class="band alt" id="calc"><div class="in sec">
-  <div class="vl">計算<small>03</small></div>
+  <div class="vl">03</div>
   <div>
     <h2><span class="en">Sizing calculator</span><span class="zh">选卡计算器</span></h2>
     <p class="sub"><span class="en">Five steps: ① weights ② KV cache ③ add them and keep 10% headroom ④ divide by one card's memory to get the GPU count ⑤ speed ≈ bandwidth ÷ bytes read per token. Change any input and everything recalculates.</span><span class="zh">显存五步法：① 权重 ② KV cache ③ 两者相加 × 1.1 ④ 除以单卡显存，得到卡数 ⑤ 速度 ≈ 带宽 ÷ 每生成一个 token 要读的数据量。改任何一个参数，下面会即时重算。</span></p>
@@ -310,7 +309,7 @@ footer a{color:var(--ink-2)}
 </div></div>
 
 <div class="band" id="cards"><div class="in sec">
-  <div class="vl">評価<small>04</small></div>
+  <div class="vl">04</div>
   <div>
     <h2><span class="en">20 GPUs, scored</span><span class="zh">20 张卡，逐一打分</span></h2>
     <p class="sub"><span class="en">Five dimensions, 1 to 5 each; the total is the average. A full 5 and the top total are marked in vermilion.</span><span class="zh">5 个维度各 1–5 分，总分取平均。满 5 分和总分最高的卡用朱色标出。</span></p>
@@ -323,7 +322,7 @@ footer a{color:var(--ink-2)}
 </div></div>
 
 <div class="band alt" id="table"><div class="in sec">
-  <div class="vl">総表<small>05</small></div>
+  <div class="vl">05</div>
   <div>
     <h2><span class="en">Spec sheet</span><span class="zh">规格总表</span></h2>
     <p class="sub"><span class="en">Every number from the cards, in one table that follows the filter and sort above. Swipe sideways on a phone.</span><span class="zh">卡片里的数字全部排成一张表，跟着上面的筛选和排序一起变。手机上可以左右滑动。</span></p>
@@ -333,7 +332,7 @@ footer a{color:var(--ink-2)}
 </div></div>
 
 <div class="band" id="scenes"><div class="in sec">
-  <div class="vl">選択<small>06</small></div>
+  <div class="vl">06</div>
   <div>
     <h2><span class="en">Common asks, quick picks</span><span class="zh">常见场景，先看这里</span></h2>
     <p class="sub"><span class="en">The six situations customers ask about most. Every number can go back into the calculator.</span><span class="zh">客户最常问的六种情况。数字都可以丢进上面的计算器再验证一次。</span></p>
@@ -356,7 +355,7 @@ footer a{color:var(--ink-2)}
 </div></div>
 
 <div class="band alt" id="method"><div class="in sec">
-  <div class="vl">方法<small>07</small></div>
+  <div class="vl">07</div>
   <div>
     <h2><span class="en">How the scores work, and sources</span><span class="zh">评分规则与来源</span></h2>
     <dl class="method">
