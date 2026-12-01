@@ -35,28 +35,28 @@
 | `_data/i18n.yml` | 笔记页面的中英界面文字和日期格式 |
 | `assets/blog.css` | 笔记页面样式,颜色和字体变量与 `index.html` 相同 |
 | `_config.yml` | Jekyll 配置:文章网址 `/blog/:year/:month/:title/`、RSS 插件、文章默认值 |
-| `fx/index.html` | f(x) GPU 选卡页面 `/fx/`:20 张卡的命名、显存×带宽地图、选卡计算器、评分和总表。纯静态,没有 front matter,不经过 Jekyll 模板;中英双语,右上角切换,默认跟随浏览器语言,`#zh` / `#en` 可指定 |
+| `fx/index.html` | f(x) GPU 选卡页面 `/fx/`(紺地金泥,和首页同一套):20 张卡的命名、显存×带宽地图、选卡计算器、评分和总表。纯静态,没有 front matter,不经过 Jekyll 模板;中英双语,右上角切换,默认跟随浏览器语言,`#zh` / `#en` 可指定 |
 | `README.md` | 写笔记和本地预览的说明(构建时排除,不会发布) |
 
 ### 首页 `index.html` 各区块(从上到下)
 
-1. **首屏 `#top`**:小标题 + 一句主张 + 展示台轮播 `.stage`。目前 3 页:
-   1. 按可用产出给视频生成定价(方法拼贴)
-   2. AI 模型网关(AISmallRouter)
-   3. f(x) GPU 选卡计算器(静态拼贴,链接到 `/fx/`)
-   - SGJobRadar 已从首页隐藏(2026-12),仓库和它自己的 Pages 网址仍在
-   - 加一页 = 复制一个 `<div class="slide" data-title="…" hidden>`。底部圆点和"下一页"按钮由脚本根据页数自动生成
-2. **平台和地区 `.trust`**:做过的平台(纯文字,不放 logo);客户地区为马来西亚、印尼、越南、泰国、日本、韩国,只写名字,不用国旗
-3. **数字条 `.stats`**:4 个数字
-4. **Field work `#work`**:2 个客户案例卡片
-5. **Things I build `#builds`**:作品列表。已发布的用 `<a class="row">` 加箭头;进行中的用 `<div class="row">`,不放链接
-6. **The path so far `#log`**:
-   - 时间线图 `.tl`:工作和学历两条轨道,颜色代表方向(数据 `#8B8E94` → 云 `#4F7A62` → GenAI 藍 `#243B5E`)。位置是按 2019-01 到 2026-12 共 96 个月算的百分比,写死在 HTML 里
-   - 下面是经历文字列表 `.logrow` 和证书卡片 `.cert`
+1. **导航**:`MARK KHAW` + Work / Builds / Path / Notes / Contact + "CV ↓" 按钮(手机上只留 CV)
+2. **首屏 `.hero`**:状态行 + 一句主张(`numbers` 金色斜体)+ 公式框(effective cost)+ 两个按钮(View work、Try f(x))。右边是会发光的 GPU 芯片 canvas 和朱色印章「見積」;开启 reduced motion 时芯片静止
+3. **平台和地区 `.trust`**:做过的平台(纯文字,不放 logo);客户地区为马来西亚、印尼、越南、泰国、日本、韩国,只写名字,不用国旗
+4. **数字条 `.stats`**:4 个金色大数字
+5. **Field work `#work`**:2 个客户案例卡片,每张卡顶部一个金色大数字
+6. **Things I build `#builds`**:
+   - 最上面是 f(x) 的大卡片 `.feature`,链接到 `/fx/`,右边是计算示例(70B、20 人、90.4 GB)
+   - 下面是作品卡片网格 `.bgrid`。已发布的用 `<a class="b">`;进行中的用 `<div class="b wip">`(虚线框,不放链接)
+   - 编号保留原来的 01–07(03 是 f(x))
+   - 2026-12 起不再有首屏轮播;SGJobRadar 已从首页隐藏,仓库和它自己的 Pages 网址仍在
+7. **The path so far `#log`**:
+   - 时间线图 `.tl`:工作和学历两条轨道,颜色代表方向(数据灰 `var(--mute)` → 云绿 `var(--ok)` → GenAI 金 `var(--gold)`)。位置是按 2019-01 到 2026-12 共 96 个月算的百分比,写死在 HTML 里
+   - 下面是经历文字列表 `.logrow` 和证书卡片 `.cert`(右上角的缩写来自 `data-k`)
    - 注意:"Now" 竖线目前固定在 2026 年 11 月,坐标轴只到 2026 年。进入 2027 年前要把范围和所有百分比一起重算
-7. **Notes `#notes`**:自动列出最新 3 篇笔记。这是首页唯一用到 Jekyll 模板(Liquid)的地方,所以 `index.html` 开头有一段空的 front matter(`layout: null`)
+8. **Notes `#notes`**:自动列出最新 3 篇笔记。这是首页唯一用到 Jekyll 模板(Liquid)的地方,所以 `index.html` 开头有一段空的 front matter(`layout: null`)
    - 因此在 `index.html` 的 CSS/JS 里不要写 `{{` 或 `{%`,否则会被 Jekyll 当成模板处理
-8. **页脚 `#contact`**:邮箱、LinkedIn、GitHub
+9. **页脚 `#contact`**:大号邮箱、LinkedIn、GitHub、CV
 
 ### 笔记(博客)
 
@@ -88,19 +88,19 @@
   jekyll serve
   ```
 
-## 设计规范(2026-12 起:和纸 · 藍)
-- 配色:和纸灰白底 #F4F4F1,墨色文字 #1B1C1F,主色藍 #243B5E
-  - 朱 #B9412C 只用在印章、状态圆点和时间线的 "Now"
-  - 绿 #4F7A62 用于 "Shipped / Live" 状态圆点和时间线里的"云";"数据"用灰 #8B8E94
-  - 深色块(展示台深色卡片、页脚)用紺 #16233A
-- 字体:标题用 Noto Serif SC(明朝体),正文用 Noto Sans SC;f(x) 页面的数字另用 IBM Plex Mono
-- 风格:极简留白、细线分隔、小圆角(2–4px)、标题前的朱色竖排印章(实战 / 作品 / 历程 / 笔记);动效克制(进场淡入、悬停轻抬、缓慢漂浮)
-- f(x) 页面同一套配色,另外支持系统深色模式
+## 设计规范(2026-12 起:紺地金泥,只有深色)
+- 配色:紺底 #0B1322(卡片 #101A2E / #16223A),米白文字 #ECE8DD,金 #D4B36A 为主色(深金 #A88A47 用于细线)
+  - 朱 #E0674C 只用在印章、状态圆点和时间线的 "Now"
+  - 绿 #8FC1A0 用于 "Shipped" 状态和时间线里的"云";灰 #7F879C 用于次要文字和"数据"
+- 字体:英文标题 Cormorant Garamond(大号、可用斜体强调一个词);汉字印章 Noto Serif JP;正文 IBM Plex Sans;数字、标签 IBM Plex Mono
+  - 中文正文退回系统中文字体;f(x) 页面的中文标题用 Noto Serif SC
+- 风格:深色、金色细线、2px 小圆角、标题前的金色竖排汉字(実戦 / 作品 / 歩み / 手記);动效克制(进场上浮、芯片微光、悬停轻抬)
+- 笔记页面(`assets/blog.css`)和 f(x) 页面用同一套颜色和字体
 - 必须支持 prefers-reduced-motion,手机版不能横向滚动
-- 首屏是"小标题 + 大展示台",新作品以新的一页加进展示台轮播
+- 新作品:放进 Builds 网格;特别重要的可以换掉 `.feature` 大卡片
 
 ## 常见任务怎么做
-- 新增作品:展示台加一页(截图或录屏),Builds 列表加一行,状态写 Shipped 或 In progress
+- 新增作品:Builds 网格加一张卡,状态写 Shipped、Prototype 或 In progress
 - 更新 CV:替换根目录的 cv.pdf,确认网站上的经历、日期和 CV 一致
 - 每次改完:检查所有链接能打开、手机宽度排版正常、没有残留占位符
 
