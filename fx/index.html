@@ -1,0 +1,624 @@
+<!doctype html>
+<html lang="en" data-l="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>f(x) — GPU sizing · Mark Khaw</title>
+<meta name="description" content="f(x): 20 data-center GPUs explained, scored and priced, with a sizing calculator that turns a model and a user count into GPUs and an hourly bill.">
+<meta name="theme-color" content="#F4F4F1">
+<meta property="og:title" content="f(x) — GPU sizing, from model to hourly bill">
+<meta property="og:description" content="20 data-center GPUs, a memory × bandwidth map, scores, and a calculator that sizes a deployment in GPUs and dollars per hour.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://khawzk.github.io/fx/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23243B5E'/%3E%3Ctext x='16' y='21.5' text-anchor='middle' font-family='Georgia,serif' font-size='14' font-style='italic' fill='%23F4F4F1'%3Ef(x)%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700;900&family=Noto+Sans+SC:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<style>
+/* 和纸 · 藍 — washi paper, sumi ink, indigo lines, a vermilion seal for the top marks only.
+   Vertical (縦書き) section labels on the left, hairline rules, generous ma. */
+:root{
+  --paper:#F4F4F1; --paper-2:#EAEAE5; --card:#FBFBF9; --ink:#1B1C1F; --ink-2:#4A4C52; --mute:#7A7D84;
+  --ai:#243B5E; --ai-2:#4C6488; --ai-soft:#DCE3EE; --shu:#B9412C; --line:#D3D3CC;
+  --ok:#2F6B4F; --warn:#8F6512; --bad:#A3362A;
+  --nv:#2F6B4F; --amd:#B9412C; --hw:#6E4A8E; --cn:#8F6512;
+  --serif:"Noto Serif SC","Songti SC","SimSun",serif;
+  --sans:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root{
+  --paper:#111318; --paper-2:#181B22; --card:#161920; --ink:#E9E7E2; --ink-2:#B6B5B0; --mute:#82858D;
+  --ai:#9DB4DA; --ai-2:#7C93BA; --ai-soft:#22304A; --shu:#E0735B; --line:#2C3038;
+  --ok:#7DC3A0; --warn:#E0B259; --bad:#EE8B7C;
+  --nv:#7DC3A0; --amd:#E0735B; --hw:#C9A0DC; --cn:#E0B259; color-scheme:dark}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.75;overflow-x:hidden}
+html[data-l="en"] .zh,html[data-l="zh"] .en{display:none!important}
+.in{max-width:1120px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--serif);text-wrap:balance;margin:0;font-weight:700}
+a{color:var(--ai)}
+:focus-visible{outline:2px solid var(--ai);outline-offset:2px}
+
+/* nav */
+nav.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav.top .in{display:flex;align-items:center;gap:18px;height:56px}
+.brand{font-family:var(--serif);font-weight:900;color:var(--ink);text-decoration:none;white-space:nowrap;font-size:17px}
+.brand i{font-style:italic;color:var(--ai)}
+.navlinks{display:flex;gap:18px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+.navlinks::-webkit-scrollbar{display:none}
+.navlinks a{color:var(--ink-2);text-decoration:none;font-size:13.5px;white-space:nowrap}
+.navlinks a:hover{color:var(--ai)}
+.langbtn{flex:none;font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:2px;padding:4px 10px;cursor:pointer}
+.langbtn b{color:var(--ai)}
+.home{flex:none;font-size:12.5px;color:var(--mute);text-decoration:none;white-space:nowrap}
+@media (max-width:640px){.home{display:none}}
+
+/* hero */
+.hero{border-bottom:1px solid var(--line)}
+.hero .in{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:40px;align-items:center;padding-block:72px 64px}
+@media (max-width:820px){.hero .in{grid-template-columns:minmax(0,1fr);padding-block:44px}}
+.kicker{font-size:12px;letter-spacing:.28em;color:var(--mute);text-transform:uppercase}
+.hero h1{font-size:clamp(72px,14vw,148px);font-weight:900;line-height:.9;margin-top:10px;letter-spacing:-.01em}
+.hero h1 i{font-style:italic;color:var(--ai)}
+.hero .tagline{font-family:var(--serif);font-size:clamp(20px,2.6vw,28px);font-weight:700;margin-top:18px}
+.hero p{color:var(--ink-2);max-width:54ch;margin:16px 0 0;font-size:16px}
+.hstats{display:flex;flex-wrap:wrap;gap:14px 36px;margin-top:28px}
+.hstat .v{font-family:var(--mono);font-size:28px;font-weight:600;color:var(--ai);line-height:1}
+.hstat .l{font-size:12px;color:var(--mute);letter-spacing:.1em;margin-top:6px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.btn{display:inline-flex;align-items:center;min-height:44px;font:inherit;font-size:14px;padding:0 18px;border:1px solid var(--ai);color:var(--ai);text-decoration:none;border-radius:2px;background:transparent}
+.btn.solid{background:var(--ai);color:var(--paper);font-weight:500}
+.diewrap{position:relative;aspect-ratio:1/1;max-width:420px;width:100%;justify-self:center}
+#die{width:100%;height:100%;display:block}
+.seal{position:absolute;right:-4px;top:-4px;writing-mode:vertical-rl;font-family:var(--serif);font-weight:700;color:var(--shu);border:2px solid var(--shu);padding:8px 5px;font-size:14px;letter-spacing:.3em;line-height:1;border-radius:2px;background:var(--paper)}
+
+/* sections */
+.band{border-bottom:1px solid var(--line)}
+.band.alt{background:var(--paper-2)}
+.sec{display:grid;grid-template-columns:52px minmax(0,1fr);gap:28px;padding-block:64px}
+.vl{writing-mode:vertical-rl;font-family:var(--serif);font-weight:900;font-size:20px;letter-spacing:.4em;color:var(--ai);border-left:1px solid var(--ai-2);padding-left:12px;align-self:start}
+.vl small{font-family:var(--mono);font-size:11px;letter-spacing:.2em;color:var(--mute);font-weight:400;margin-top:10px}
+@media (max-width:700px){.sec{grid-template-columns:minmax(0,1fr);gap:14px;padding-block:44px}
+ .vl{writing-mode:horizontal-tb;border-left:0;border-bottom:1px solid var(--ai-2);padding:0 0 8px;font-size:17px;letter-spacing:.25em}
+ .vl small{margin:0 0 0 10px}}
+h2{font-size:clamp(24px,3.4vw,34px);margin-bottom:8px}
+.sub{color:var(--ink-2);margin:0 0 26px;max-width:68ch}
+
+/* naming */
+.tl{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.tl::before{content:"";position:absolute;left:0;right:0;top:26px;height:1px;background:var(--ai-2)}
+@media (max-width:820px){.tl{grid-template-columns:repeat(2,minmax(0,1fr))}.tl::before{display:none}}
+.era .dot{width:52px;height:52px;border:1px solid var(--ai);background:var(--paper-2);display:grid;place-items:center;font-family:var(--mono);font-size:24px;font-weight:600;color:var(--ai);border-radius:50%;position:relative;z-index:1}
+.era .y{font-family:var(--mono);font-size:12px;color:var(--mute);margin-top:10px}
+.era .nm{font-weight:700;font-size:15px}
+.era .ds{font-size:13px;color:var(--ink-2);margin-top:4px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:34px}
+.rule{border:1px solid var(--line);padding:14px 16px;border-radius:2px;background:var(--card)}
+.rule .k{font-family:var(--mono);color:var(--ai);font-size:18px;font-weight:600}
+.rule .d{font-size:13.5px;color:var(--ink-2);margin-top:4px}
+.rule.cn{border-color:var(--cn)}.rule.cn .k{color:var(--cn)}
+
+/* map */
+.mapwrap{border:1px solid var(--line);background:var(--card);border-radius:2px;padding:12px;overflow-x:auto}
+#map{display:block;width:100%;min-width:640px;height:auto}
+#map text{font-family:var(--sans)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:12.5px;color:var(--ink-2);margin-top:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.maptip{font-size:13px;color:var(--ink-2);margin-top:8px;min-height:1.6em}
+.maptip b{color:var(--ai)}
+
+/* calculator */
+.calc{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:24px}
+@media (max-width:880px){.calc{grid-template-columns:minmax(0,1fr)}}
+.panel{border:1px solid var(--ai-2);background:var(--card);padding:18px;border-radius:2px;align-self:start}
+.field{display:grid;gap:6px;margin-bottom:16px}
+.field label,.field .lb{font-size:12px;color:var(--mute);letter-spacing:.1em}
+.field input[type=number],.field select{font:inherit;font-family:var(--mono);font-size:15px;padding:8px 10px;background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:2px;width:100%}
+.seg{display:flex;border:1px solid var(--line);border-radius:2px;overflow:hidden}
+.seg button{flex:1;font:inherit;font-family:var(--mono);font-size:13px;min-height:38px;background:transparent;color:var(--ink-2);border:0;border-right:1px solid var(--line);cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed="true"]{background:var(--ai);color:var(--paper);font-weight:600}
+.chk{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--ink-2)}
+.chk input{accent-color:var(--ai);width:16px;height:16px}
+.steps{border-top:1px dashed var(--line);padding-top:14px;margin-top:14px;font-family:var(--mono);font-size:13px;display:grid;gap:4px}
+.steps div{display:flex;justify-content:space-between;gap:10px}
+.steps span:last-child{white-space:nowrap}
+.steps span:first-child{color:var(--mute);font-family:var(--sans)}
+.steps .tot{color:var(--ai);font-weight:600;font-size:15px;border-top:1px solid var(--line);padding-top:6px;margin-top:4px}
+.results{min-width:0}
+.pickrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+@media (max-width:560px){.pickrow{grid-template-columns:minmax(0,1fr)}}
+.pick{border:1px solid var(--ai);padding:12px 14px;border-radius:2px;background:var(--ai-soft)}
+.pick .rk{font-size:11px;letter-spacing:.18em;color:var(--ai)}
+.pick .nm{font-family:var(--serif);font-size:20px;font-weight:900;margin-top:2px}
+.pick .ln{font-family:var(--mono);font-size:13px;color:var(--ink-2)}
+.rtab{overflow-x:auto;border:1px solid var(--line);background:var(--card)}
+.rtab table{min-width:640px}
+.why{font-size:12.5px;color:var(--mute);margin-top:8px}
+
+/* gallery */
+.controls{display:flex;flex-wrap:wrap;gap:14px 28px;align-items:center;margin-bottom:20px}
+.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.group .lbl{font-size:12px;color:var(--mute);letter-spacing:.1em;margin-right:4px}
+.chip{font:inherit;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--ink-2);min-height:32px;padding:0 12px;border-radius:2px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ai);border-color:var(--ai);color:var(--paper);font-weight:500}
+.chip:hover{border-color:var(--ai)}
+select.s{font:inherit;font-size:13px;min-height:32px;padding:0 8px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+@media (max-width:360px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:2px;padding:16px 16px 16px 19px;display:flex;flex-direction:column;gap:10px;min-width:0;position:relative}
+.card::before{content:"";position:absolute;left:0;top:0;width:3px;height:100%;background:var(--fc,var(--ai))}
+@media (prefers-reduced-motion:no-preference){.card{transition:border-color .2s,transform .2s}.card:hover{border-color:var(--ai);transform:translateY(-2px)}}
+.ctop{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.name{font-family:var(--serif);font-size:21px;font-weight:900;line-height:1.2}
+.meta{font-size:12px;color:var(--mute);margin-top:2px}
+.total{flex:none;text-align:center;border:1px solid var(--ai-2);color:var(--ai);border-radius:2px;min-width:54px;padding:6px 6px 4px}
+.total.top{border:2px solid var(--shu);color:var(--shu)}
+.total .v{font-family:var(--mono);font-size:19px;font-weight:600;line-height:1}
+.total .t{font-size:9.5px;letter-spacing:.12em;margin-top:3px}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tag{font-size:11.5px;padding:1px 8px;border-radius:2px;background:var(--paper);color:var(--ink-2);border:1px solid var(--line)}
+.tag.cn{border-color:var(--cn);color:var(--cn)}
+.tag.new{border-color:var(--ai);color:var(--ai)}
+.specs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding-block:10px}
+.spec .sl{font-size:11px;color:var(--mute);letter-spacing:.05em}
+.spec .sv{font-family:var(--mono);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.spec .sv small{font-size:10.5px;color:var(--mute);font-weight:400}
+.scores{display:grid;gap:4px}
+.srow{display:grid;grid-template-columns:9.5em 1fr;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2)}
+html[data-l="zh"] .srow{grid-template-columns:6.5em 1fr}
+.marks{display:flex;gap:3px}
+.marks i{width:15px;height:15px;border:1px solid var(--line);display:block;border-radius:1px}
+.marks i.on{background:var(--ai);border-color:var(--ai)}
+.marks.s5 i.on{background:var(--shu);border-color:var(--shu)}
+.one{font-size:13.5px;margin:0}
+.status{font-size:12.5px;padding:6px 10px;border-radius:2px;background:var(--paper);color:var(--ink-2);border-left:2px solid var(--bad)}
+.status b{color:var(--bad);font-weight:600}
+
+/* table */
+.tablewrap{overflow-x:auto;border:1px solid var(--line);background:var(--card)}
+table{border-collapse:collapse;width:100%;min-width:980px;font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:500;color:var(--mute);font-size:11.5px;letter-spacing:.05em;background:var(--paper-2)}
+th:first-child,td:first-child{text-align:left;position:sticky;left:0;background:var(--card);z-index:1}
+th:first-child{background:var(--paper-2)}
+td{font-family:var(--mono);font-variant-numeric:tabular-nums}
+td:first-child{font-family:var(--sans);font-weight:700}
+td.hi{color:var(--shu);font-weight:600}
+td.na{color:var(--mute)}
+td.warn{color:var(--warn);font-family:var(--sans);text-align:left}
+.rtab td:last-child,.rtab th:last-child{text-align:left}
+.tnote{font-size:12px;color:var(--mute);margin-top:8px}
+
+/* scenarios */
+.scen{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:22px 28px}
+.sc{border-top:1px solid var(--ai);padding-top:14px}
+.sc h3{font-size:17px;margin-bottom:6px}
+.sc .pk{font-family:var(--mono);color:var(--ai);font-weight:600;font-size:14px}
+.sc p{margin:6px 0 0;color:var(--ink-2);font-size:14px}
+.sc .eq{font-family:var(--mono);font-size:12.5px;background:var(--card);border:1px solid var(--line);padding:6px 8px;margin-top:8px;border-radius:2px}
+
+/* method */
+.method{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px 28px;font-size:14px;margin:0}
+.method dt{font-weight:700;color:var(--ai)}
+.method dd{margin:0 0 10px;color:var(--ink-2)}
+.warnbox{border:1px solid var(--warn);padding:14px 18px;margin-top:18px;font-size:14px;border-radius:2px;color:var(--ink-2)}
+.warnbox h3{font-size:15px;color:var(--warn);margin-bottom:4px}
+ol.src{font-size:13px;color:var(--ink-2);padding-left:20px;margin:0}
+ol.src li{margin-bottom:6px;overflow-wrap:anywhere}
+footer{padding-block:36px;color:var(--mute);font-size:12.5px;text-align:center}
+footer a{color:var(--ink-2)}
+</style>
+</head>
+<body>
+
+<nav class="top"><div class="in">
+  <a class="brand" href="#top"><i>f(x)</i></a>
+  <div class="navlinks">
+    <a href="#naming"><span class="en">Names</span><span class="zh">命名</span></a>
+    <a href="#map-sec"><span class="en">Map</span><span class="zh">地图</span></a>
+    <a href="#calc"><span class="en">Calculator</span><span class="zh">计算器</span></a>
+    <a href="#cards"><span class="en">Scores</span><span class="zh">评分</span></a>
+    <a href="#table"><span class="en">Specs</span><span class="zh">总表</span></a>
+    <a href="#scenes"><span class="en">Picks</span><span class="zh">怎么选</span></a>
+    <a href="#method"><span class="en">Method</span><span class="zh">方法</span></a>
+  </div>
+  <a class="home" href="/">← Mark Khaw</a>
+  <button class="langbtn" id="langbtn" type="button" aria-label="Switch language / 切换语言"><span class="en"><b>EN</b> · 中文</span><span class="zh">EN · <b>中文</b></span></button>
+</div></nav>
+
+<header class="hero" id="top"><div class="in">
+  <div>
+    <div class="kicker">Data-center GPU sizing</div>
+    <h1><i>f(x)</i></h1>
+    <div class="tagline"><span class="en">From model to hourly bill.</span><span class="zh">从模型，到每小时账单。</span></div>
+    <p><span class="en">Someone says L40, H800, A800 and everyone nods. Decode the names, compare 20 GPUs on specs, price and five scores, then turn a customer's model and user count into a GPU count and a dollar figure.</span><span class="zh">同事一开口就是 L40、H800、A800？先看懂命名，再比较 20 张卡的规格、租价和五项评分，最后用计算器把客户的模型和人数换算成“要几张卡、每小时多少钱”。</span></p>
+    <div class="hstats">
+      <div class="hstat"><div class="v">20</div><div class="l"><span class="en">GPUs</span><span class="zh">张卡</span></div></div>
+      <div class="hstat"><div class="v">6</div><div class="l"><span class="en">architectures</span><span class="zh">代架构</span></div></div>
+      <div class="hstat"><div class="v">16→288</div><div class="l"><span class="en">GB of memory</span><span class="zh">GB 显存</span></div></div>
+      <div class="hstat"><div class="v">5</div><div class="l"><span class="en">scores each</span><span class="zh">项评分</span></div></div>
+    </div>
+    <div class="cta"><a class="btn solid" href="#calc"><span class="en">Open the calculator</span><span class="zh">打开选卡计算器</span></a><a class="btn" href="#naming"><span class="en">Decode the names</span><span class="zh">先看命名规则</span></a></div>
+  </div>
+  <div class="diewrap"><canvas id="die" aria-hidden="true"></canvas><div class="seal">算力図鑑</div></div>
+</div></header>
+
+<div class="band alt" id="naming"><div class="in sec">
+  <div class="vl">命名<small>01</small></div>
+  <div>
+    <h2><span class="en">One letter, one era</span><span class="zh">一个字母，就是一个时代</span></h2>
+    <p class="sub"><span class="en">NVIDIA names are a letter plus a number. The letter is the architecture, so it tells you the year. The number tells you where the card sits in the line-up.</span><span class="zh">NVIDIA 的型号是“字母 + 数字”。字母代表架构，也就是哪一年的技术；数字代表这张卡的定位。</span></p>
+    <div class="tl">
+      <div class="era"><div class="dot">T</div><div class="y">2018</div><div class="nm">Turing</div><div class="ds"><span class="en">T4, entry inference</span><span class="zh">T4，入门推理卡</span></div></div>
+      <div class="era"><div class="dot">A</div><div class="y">2020</div><div class="nm">Ampere</div><div class="ds">A100, A10, A800</div></div>
+      <div class="era"><div class="dot">L</div><div class="y">2022–23</div><div class="nm">Ada Lovelace</div><div class="ds"><span class="en">L4, L40, L40S · PCIe cards</span><span class="zh">L4、L40、L40S，PCIe 插卡</span></div></div>
+      <div class="era"><div class="dot">H</div><div class="y">2022–24</div><div class="nm">Hopper</div><div class="ds"><span class="en">H100, H200, H800, H20 · first with FP8</span><span class="zh">H100、H200、H800、H20，开始支持 FP8</span></div></div>
+      <div class="era"><div class="dot">B</div><div class="y">2025</div><div class="nm">Blackwell</div><div class="ds"><span class="en">B200, B300, RTX PRO 6000 · first with FP4</span><span class="zh">B200、B300、RTX PRO 6000，开始支持 FP4</span></div></div>
+      <div class="era"><div class="dot">R</div><div class="y">2026 H2</div><div class="nm">Rubin</div><div class="ds"><span class="en">R200 · HBM4, just shipping</span><span class="zh">R200，用 HBM4，刚开始交付</span></div></div>
+    </div>
+    <div class="rules">
+      <div class="rule"><div class="k">×100</div><div class="d"><span class="en">Flagship. A100, H100.</span><span class="zh">旗舰。A100、H100。</span></div></div>
+      <div class="rule"><div class="k">×200</div><div class="d"><span class="en">Same generation, bigger and faster memory. H200 = H100 compute + 141 GB.</span><span class="zh">同一代，显存加大加快。H200 = H100 的算力 + 141 GB 显存。</span></div></div>
+      <div class="rule"><div class="k">×300</div><div class="d"><span class="en">Ultra refresh. B300: 288 GB and about 50% more FP4.</span><span class="zh">Ultra 加强版。B300 显存 288 GB，FP4 再快约 50%。</span></div></div>
+      <div class="rule cn"><div class="k">800 · 20</div><div class="d"><span class="en">China-market versions. A800 and H800 halve the interconnect; H20 also cuts compute to about 15% of H100.</span><span class="zh">中国特供版。A800、H800 把卡间互联砍半；H20 连算力也砍到 H100 的约 15%。</span></div></div>
+      <div class="rule"><div class="k">L4 → L40 → L40S</div><div class="d"><span class="en">Bigger number, bigger card. S means the AI-tuned version with twice the compute.</span><span class="zh">L 系列数字越大越强；S 表示加强，AI 算力翻倍。</span></div></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="band" id="map-sec"><div class="in sec">
+  <div class="vl">地図<small>02</small></div>
+  <div>
+    <h2><span class="en">Memory × bandwidth</span><span class="zh">显存 × 带宽地图</span></h2>
+    <p class="sub"><span class="en">Up means the model fits. Right means tokens come out faster. Up and to the right is stronger and pricier. The x-axis is logarithmic because R200 is far ahead.</span><span class="zh">纵轴是显存，决定装不装得下模型；横轴是带宽，决定生成速度。越往右上越强，也越贵。横轴用对数刻度，因为 R200 的带宽比其他卡高出很多。</span></p>
+    <div class="mapwrap"><svg id="map" viewBox="0 0 900 470" role="img" aria-label="Memory vs bandwidth of 20 GPUs"></svg></div>
+    <div class="legend" id="legend"></div>
+    <div class="maptip" id="maptip"></div>
+  </div>
+</div></div>
+
+<div class="band alt" id="calc"><div class="in sec">
+  <div class="vl">計算<small>03</small></div>
+  <div>
+    <h2><span class="en">Sizing calculator</span><span class="zh">选卡计算器</span></h2>
+    <p class="sub"><span class="en">Five steps: ① weights ② KV cache ③ add them and keep 10% headroom ④ divide by one card's memory to get the GPU count ⑤ speed ≈ bandwidth ÷ bytes read per token. Change any input and everything recalculates.</span><span class="zh">显存五步法：① 权重 ② KV cache ③ 两者相加 × 1.1 ④ 除以单卡显存，得到卡数 ⑤ 速度 ≈ 带宽 ÷ 每生成一个 token 要读的数据量。改任何一个参数，下面会即时重算。</span></p>
+    <div class="calc">
+      <div class="panel">
+        <div class="field"><label for="preset"><span class="en">Model</span><span class="zh">模型</span></label>
+          <select id="preset">
+            <option value="8,0.125">Llama 3.1 8B (GQA, 32 layers)</option>
+            <option value="32,0.25">Qwen3 32B (GQA, 64 layers)</option>
+            <option value="70,0.3125" selected>Llama 3.3 70B (GQA, 80 layers)</option>
+            <option value="671,0.067">DeepSeek-V3 671B (MoE + MLA)</option>
+            <option value="custom">Custom / 自定义</option>
+          </select></div>
+        <div class="field"><label for="params"><span class="en">Parameters (B)</span><span class="zh">参数量（B）</span></label><input id="params" type="number" min="0.5" step="0.5" value="70"></div>
+        <div class="field"><label for="kvtok"><span class="en">KV per token (MB, FP16)</span><span class="zh">每 token 的 KV（MB，FP16）</span></label><input id="kvtok" type="number" min="0.01" step="0.01" value="0.3125"></div>
+        <div class="field"><span class="lb"><span class="en">Weight precision</span><span class="zh">权重精度</span></span>
+          <div class="seg" id="prec"><button type="button" data-v="2">FP16</button><button type="button" data-v="1">FP8</button><button type="button" data-v="0.5">FP4</button></div></div>
+        <div class="field"><label for="users"><span class="en">Concurrent users</span><span class="zh">同时在线人数（并发）</span></label><input id="users" type="number" min="1" step="1" value="20"></div>
+        <div class="field"><label for="ctx"><span class="en">Context per user (tokens)</span><span class="zh">每人上下文长度（token）</span></label><input id="ctx" type="number" min="128" step="128" value="2000"></div>
+        <label class="chk"><input id="kv8" type="checkbox"> <span class="en">Store the KV cache in FP8 (half the size)</span><span class="zh">KV cache 也用 FP8（省一半）</span></label>
+        <div class="steps" id="steps"></div>
+      </div>
+      <div class="results">
+        <div class="pickrow" id="picks"></div>
+        <div class="rtab"><table id="rtab"></table></div>
+        <p class="why"><span class="en">Speed is the theoretical ceiling from memory bandwidth; real serving usually reaches 50–70% of it. PCIe cards have no NVLink, so multi-card setups are slower. Hourly cost uses the median rental price. Greyed rows lack the chosen precision or a public price.</span><span class="zh">速度是按带宽算的理论上限，实际一般只有 50–70%。PCIe 卡没有 NVLink，用多张卡时会更慢。每小时成本按租价中位数计算。灰色是不支持该精度或没有公开租价的卡。</span></p>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<div class="band" id="cards"><div class="in sec">
+  <div class="vl">評価<small>04</small></div>
+  <div>
+    <h2><span class="en">20 GPUs, scored</span><span class="zh">20 张卡，逐一打分</span></h2>
+    <p class="sub"><span class="en">Five dimensions, 1 to 5 each; the total is the average. A full 5 and the top total are marked in vermilion.</span><span class="zh">5 个维度各 1–5 分，总分取平均。满 5 分和总分最高的卡用朱色标出。</span></p>
+    <div class="controls">
+      <div class="group" role="group" aria-label="Family"><span class="lbl"><span class="en">Family</span><span class="zh">系列</span></span><span id="fam"></span></div>
+      <div class="group"><label class="lbl" for="sort"><span class="en">Sort</span><span class="zh">排序</span></label><select class="s" id="sort"></select></div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </div>
+</div></div>
+
+<div class="band alt" id="table"><div class="in sec">
+  <div class="vl">総表<small>05</small></div>
+  <div>
+    <h2><span class="en">Spec sheet</span><span class="zh">规格总表</span></h2>
+    <p class="sub"><span class="en">Every number from the cards, in one table that follows the filter and sort above. Swipe sideways on a phone.</span><span class="zh">卡片里的数字全部排成一张表，跟着上面的筛选和排序一起变。手机上可以左右滑动。</span></p>
+    <div class="tablewrap"><table id="tbl"></table></div>
+    <p class="tnote"><span class="en">Compute is dense TFLOPS throughout. ≈ marks an estimate where no official dense figure is published; — means unsupported or no data. Prices are USD per GPU-hour.</span><span class="zh">算力一律用稠密（dense）值，单位 TFLOPS。≈ 表示官方没有公开稠密数字，是推算或估计的；— 表示不支持或没有数据。租价单位是美元 / 卡 / 小时。</span></p>
+  </div>
+</div></div>
+
+<div class="band" id="scenes"><div class="in sec">
+  <div class="vl">選択<small>06</small></div>
+  <div>
+    <h2><span class="en">Common asks, quick picks</span><span class="zh">常见场景，先看这里</span></h2>
+    <p class="sub"><span class="en">The six situations customers ask about most. Every number can go back into the calculator.</span><span class="zh">客户最常问的六种情况。数字都可以丢进上面的计算器再验证一次。</span></p>
+    <div class="scen">
+      <div class="sc"><h3><span class="en">70B inference · 20 users · short context</span><span class="zh">70B 推理 · 20 人并发 · 短上下文</span></h3><div class="pk">H200 ×1 ｜ <span class="en">budget:</span><span class="zh">省钱：</span> RTX PRO 6000 ×1</div>
+        <p><span class="en">One H200 has 141 GB, plenty of room. One RTX PRO 6000 (96 GB) just fits, but with a third of the bandwidth it generates much more slowly.</span><span class="zh">H200 单卡 141 GB，装得很宽松。RTX PRO 6000 的 96 GB 刚好装下，但带宽只有 H200 的三分之一，生成速度慢不少。</span></p>
+        <div class="eq">(70 + 12.2) × 1.1 ≈ 90 GB</div></div>
+      <div class="sc"><h3><span class="en">Support bots and RAG on 8B or smaller</span><span class="zh">8B 以内的客服、RAG</span></h3><div class="pk">L4 ｜ L40S ｜ A10</div>
+        <p><span class="en">8B in FP16 is only 16 GB of weights, so a 24 GB card is enough. L4 draws 72 W; move to L40S for more users.</span><span class="zh">8B FP16 的权重才 16 GB，24 GB 的卡就够用。L4 功耗只有 72W，最省电；并发高就换 L40S。</span></p></div>
+      <div class="sc"><h3><span class="en">Fine-tuning or training a 70B model</span><span class="zh">微调或训练 70B 级模型</span></h3><div class="pk">8×H100 ｜ 8×H200 (HGX)</div>
+        <p><span class="en">Training lives on the interconnect (NVLink, 900 GB/s). PCIe cards such as L40S and RTX PRO 6000 are the wrong tool.</span><span class="zh">训练要靠卡间互联（NVLink 900 GB/s）。PCIe 卡，例如 L40S、RTX PRO 6000，不适合拿来训练。</span></p></div>
+      <div class="sc"><h3><span class="en">Huge MoE models, long context</span><span class="zh">超大 MoE、长上下文</span></h3><div class="pk">B300 ｜ MI355X</div>
+        <p><span class="en">DeepSeek, Kimi and Qwen-Max class. 288 GB per card means 2.3 TB in one 8-GPU server, enough for a trillion-parameter model in FP4.</span><span class="zh">DeepSeek、Kimi、Qwen-Max 这一级的模型。单卡 288 GB，一台 8 卡机有 2.3 TB 显存，FP4 的万亿参数模型也装得下。</span></p></div>
+      <div class="sc"><h3><span class="en">Tight budget, open to AMD</span><span class="zh">预算有限、可以接受 AMD</span></h3><div class="pk">MI325X ｜ MI300X</div>
+        <p><span class="en">256 or 192 GB at H100-level rental prices or below. Fine for inference; for training, the ROCm software stack is still less mature than CUDA.</span><span class="zh">显存大（256 GB / 192 GB），租价跟 H100 差不多，甚至更低。做推理没问题；做训练的话，ROCm 软件生态还是不如 CUDA 成熟。</span></p></div>
+      <div class="sc"><h3><span class="en">Southeast Asia, as of November 2026</span><span class="zh">东南亚客户 · 2026 年 11 月现况</span></h3><div class="pk"><span class="en">Start on capacity already in the cloud</span><span class="zh">先用云上已经部署好的卡</span></div>
+        <p><span class="en">NVIDIA has paused server shipments to Malaysia, Singapore, Thailand and Indonesia, so new B200/B300 orders are stuck. Rent existing H100/H200 capacity and run proper customer due diligence (KYC).</span><span class="zh">NVIDIA 已暂停向马来西亚、新加坡、泰国、印尼出货服务器，现在新买 B200 / B300 会卡住。先租云上现有的 H100 / H200，同时要做好客户的合规审查（KYC）。</span></p></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="band alt" id="method"><div class="in sec">
+  <div class="vl">方法<small>07</small></div>
+  <div>
+    <h2><span class="en">How the scores work, and sources</span><span class="zh">评分规则与来源</span></h2>
+    <dl class="method">
+      <div><dt><span class="en">Training</span><span class="zh">训练</span></dt><dd><span class="en">Compute (BF16/FP8) and interconnect. Cards without NVLink cap at 2.</span><span class="zh">看算力（BF16 / FP8）和卡间互联。没有 NVLink 的卡最高 2 分。</span></dd></div>
+      <div><dt><span class="en">Large-model inference</span><span class="zh">大模型推理</span></dt><dd><span class="en">70B+ or long context. Mostly memory per card and bandwidth.</span><span class="zh">指 70B 以上或长上下文。主要看单卡显存和带宽。</span></dd></div>
+      <div><dt><span class="en">Small/mid inference</span><span class="zh">中小模型推理</span></dt><dd><span class="en">Up to 32B. Enough memory is enough; cheaper and lower power scores higher.</span><span class="zh">32B 以内。显存够用就好，越便宜、越省电，分数越高。</span></dd></div>
+      <div><dt><span class="en">Value</span><span class="zh">性价比</span></dt><dd><span class="en">Capability over median rental price. Cards with no public price get 2.</span><span class="zh">能力除以租价中位数。还没有公开租价的卡给 2 分。</span></dd></div>
+      <div><dt><span class="en">SEA availability</span><span class="zh">东南亚可得</span></dt><dd><span class="en">Whether you can rent or buy it in Southeast Asia in November 2026, and the compliance risk. China-market cards and Huawei Ascend get 1.</span><span class="zh">2026 年 11 月在东南亚能不能租到、买到，以及合规风险。中国特供卡和华为昇腾给 1 分。</span></dd></div>
+    </dl>
+    <div class="warnbox"><h3><span class="en">Scores are judgment, not an official ranking</span><span class="zh">评分是判断，不是官方排名</span></h3><span class="en">Specs come from vendor data sheets; scores follow the rules above and reasonable people may differ. Export rules and prices change monthly, so check the date before quoting.</span><span class="zh">规格来自官方数据表；分数按上面的规则给，别人可能有不同看法。出口管制和租价每个月都在变，引用前请先核对日期。</span></div>
+    <h3 style="font-size:16px;margin:28px 0 10px"><span class="en">Sources</span><span class="zh">来源</span></h3>
+    <ol class="src">
+      <li>NVIDIA data sheets: <a href="https://www.nvidia.com/en-us/data-center/a100/" target="_blank" rel="noopener">A100</a> · <a href="https://www.nvidia.com/en-us/data-center/h100/" target="_blank" rel="noopener">H100</a> · <a href="https://www.nvidia.com/en-us/data-center/h200/" target="_blank" rel="noopener">H200</a> · <a href="https://www.nvidia.com/en-us/data-center/l40s/" target="_blank" rel="noopener">L40S</a> · <a href="https://www.nvidia.com/en-us/data-center/l4/" target="_blank" rel="noopener">L4</a> · <a href="https://www.nvidia.com/en-us/data-center/hgx/" target="_blank" rel="noopener">HGX B200 / B300</a> · <a href="https://www.nvidia.com/en-us/data-center/rtx-pro-6000-blackwell-server-edition/" target="_blank" rel="noopener">RTX PRO 6000 Server</a></li>
+      <li>AMD Instinct: <a href="https://www.amd.com/en/products/accelerators/instinct/mi300.html" target="_blank" rel="noopener">MI300X / MI325X</a> · <a href="https://www.amd.com/en/products/accelerators/instinct/mi350.html" target="_blank" rel="noopener">MI355X</a></li>
+      <li><span class="en">Rental prices:</span><span class="zh">租价：</span> <a href="https://getdeploying.com/reference/cloud-gpu" target="_blank" rel="noopener">getdeploying.com Cloud GPU pricing</a> (2026-11-30)</li>
+      <li>Rubin R200: <a href="https://glennklockwood.com/garden/processors/r200" target="_blank" rel="noopener">Glenn Klockwood's notes</a>; <span class="en">shipping:</span><span class="zh">出货：</span> <a href="https://gcn.com/nvidia-vera-rubin-chips-begin-shipping/20421/" target="_blank" rel="noopener">GCN (2026-08-04)</a></li>
+      <li><span class="en">H200 shipments to China stopped:</span><span class="zh">H200 停止对华出货：</span> <a href="https://gizmodo.com/nvidia-stops-shipping-h200s-to-customers-in-china-2000841474" target="_blank" rel="noopener">Gizmodo (2026-11-17)</a></li>
+      <li><span class="en">Southeast Asia shipment pause:</span><span class="zh">东南亚出货暂停：</span> <a href="https://www.taipeitimes.com/News/biz/archives/2026/11/27/2003868455" target="_blank" rel="noopener">Taipei Times / FT (2026-11-27)</a></li>
+      <li><span class="en">Huawei Ascend 910B / 910C: no full official spec sheet; figures are industry estimates.</span><span class="zh">华为昇腾 910B / 910C：官方没有公开完整规格，数字为业界估计。</span></li>
+    </ol>
+  </div>
+</div></div>
+
+<footer><span class="en">f(x) · data as of 2026-11-30 · built by Mark Khaw with Claude · </span><span class="zh">f(x) · 数据截至 2026-11-30 · Mark Khaw 与 Claude 共同制作 · </span><a href="/">khawzk.github.io</a></footer>
+
+<script>
+const G=[
+ {n:"T4",fam:"infer",v:"nv",arch:"Turing",yr:2018,mem:16,mt:"GDDR6",bw:0.32,bf:65,f8:null,f4:null,link:"PCIe",nvl:false,w:70,lo:0.20,md:0.69,s:[1,1,2,3,4],tags:["pcie"],
+  one:["Veteran entry-level inference card and the cheapest to rent. Only for very small models or testing.","老牌入门推理卡，最便宜。只适合很小的模型或做测试。"]},
+ {n:"A10",fam:"infer",v:"nv",arch:"Ampere",yr:2021,mem:24,mt:"GDDR6",bw:0.6,bf:125,f8:null,f4:null,link:"PCIe",nvl:false,w:150,lo:1.00,md:1.42,s:[1,1,3,3,4],tags:["pcie","cloud"],
+  one:["Common on public-cloud instances. Enough for 7–8B inference, but no FP8.","公有云实例上常见的卡。跑 7B–8B 推理够用，但没有 FP8。"]},
+ {n:"A100 80GB",fam:"flag",v:"nv",arch:"Ampere",yr:2020,mem:80,mt:"HBM2e",bw:2.0,bf:312,f8:null,f4:null,link:"NVLink 600",nvl:true,w:400,lo:0.60,md:1.99,s:[3,3,4,4,4],tags:["sxm"],
+  one:["Last generation's training workhorse. Now cheap to rent, a good deal for fine-tuning and mid-size inference.","上一代训练主力。现在租价很便宜，拿来微调、跑中型模型推理很划算。"]},
+ {n:"A800",fam:"cn",v:"cn",arch:"Ampere",yr:2022,mem:80,mt:"HBM2e",bw:2.0,bf:312,f8:null,f4:null,link:"NVLink 400",nvl:true,w:400,lo:1.29,md:1.29,s:[3,3,4,3,1],tags:["cn"],
+  one:["China-market A100: same compute, interconnect cut from 600 to 400 GB/s.","A100 的中国特供版：算力一样，卡间互联从 600 降到 400 GB/s。"],
+  st:["Also barred from export to China after the October 2023 rules.","2023 年 10 月的新规之后，也被禁止对华出口。"]},
+ {n:"L4",fam:"infer",v:"nv",arch:"Ada",yr:2023,mem:24,mt:"GDDR6",bw:0.3,bf:121,f8:242,f4:null,link:"PCIe",nvl:false,w:72,lo:0.33,md:0.70,s:[1,1,3,5,4],tags:["pcie","lowp"],
+  one:["A 72 W card with FP8. The power-efficient pick for small-model inference and video.","72W 的小卡，支持 FP8。小模型推理、视频处理的省电首选。"]},
+ {n:"L40",fam:"infer",v:"nv",arch:"Ada",yr:2022,mem:48,mt:"GDDR6",bw:0.864,bf:181,f8:362,f4:null,link:"PCIe",nvl:false,w:300,lo:0.79,md:1.03,s:[1,2,3,3,4],tags:["pcie","gfx"],
+  one:["Built for graphics and rendering (Omniverse). For AI at the same price, L40S is better.","偏图形和渲染（Omniverse）。做 AI 的话，同价位选 L40S 更好。"]},
+ {n:"L40S",fam:"infer",v:"nv",arch:"Ada",yr:2023,mem:48,mt:"GDDR6",bw:0.864,bf:362,f8:733,f4:null,link:"PCIe",nvl:false,w:350,lo:0.50,md:1.65,s:[2,2,4,5,4],tags:["pcie"],
+  one:["The AI-tuned L40 with twice the compute. Best value for small and mid-size inference and light fine-tuning.","L40 的 AI 加强版，算力翻倍。中小模型推理和轻度微调的性价比王。"]},
+ {n:"H100",fam:"flag",v:"nv",arch:"Hopper",yr:2022,mem:80,mt:"HBM3",bw:3.35,bf:989,f8:1979,f4:null,link:"NVLink 900",nvl:true,w:700,lo:1.80,md:3.88,s:[4,4,4,4,4],tags:["sxm"],
+  one:["The standard card of the LLM era, with no weak spot. Rental prices have come down.","大模型时代的标准卡，各方面都没有短板。现在租价也降下来了。"]},
+ {n:"H800",fam:"cn",v:"cn",arch:"Hopper",yr:2023,mem:80,mt:"HBM3",bw:3.35,bf:989,f8:1979,f4:null,link:"NVLink 400",nvl:true,w:700,lo:null,md:null,s:[4,4,4,2,1],tags:["cn"],
+  one:["China-market H100: same compute, half the interconnect. DeepSeek-V3 was trained on it.","H100 的中国特供版：算力一样，互联砍半。DeepSeek-V3 就是用它训练出来的。"],
+  st:["Barred from export to China after the October 2023 rules; hard to rent outside China.","2023 年 10 月的新规之后禁止对华出口，海外基本租不到。"]},
+ {n:"H20",fam:"cn",v:"cn",arch:"Hopper",yr:2024,mem:96,mt:"HBM3",bw:4.0,bf:148,f8:296,f4:null,link:"NVLink 900",nvl:true,w:400,lo:null,md:null,s:[1,3,3,2,1],tags:["cn"],
+  one:["Compute cut to about 15% of H100 to meet export rules, but memory and bandwidth are high, so it is used for inference.","为了符合出口管制，算力只剩 H100 的约 15%，但显存和带宽不低，主要用来推理。"],
+  st:["Policy has flip-flopped since 2025; no public rental listings now.","2025 年起政策反复，现在没有公开的租用渠道。"]},
+ {n:"H200",fam:"flag",v:"nv",arch:"Hopper",yr:2024,mem:141,mt:"HBM3e",bw:4.8,bf:989,f8:1979,f4:null,link:"NVLink 900",nvl:true,w:700,lo:2.75,md:4.62,s:[4,5,4,4,3],tags:["sxm"],
+  one:["H100 with more memory: same compute, 76% more memory and 43% more bandwidth. Clearly better for large-model inference.","H100 的大显存版。算力一样，显存多 76%、带宽高 43%，大模型推理明显更好。"],
+  st:["NVIDIA said on 2026-11-17 it had stopped shipping to China.","NVIDIA 2026-11-17 宣布停止向中国出货。"]},
+ {n:"B200",fam:"flag",v:"nv",arch:"Blackwell",yr:2025,mem:180,mt:"HBM3e",bw:8.0,bf:2250,f8:4500,f4:9000,link:"NVLink 1800",nvl:true,w:1000,lo:2.99,md:8.28,s:[5,5,4,4,2],tags:["hgx"],
+  one:["The Blackwell workhorse: more than twice H100 for training and inference, plus FP4. The rack version is GB200 NVL72.","Blackwell 主力卡，训练和推理都是 H100 的 2 倍以上，还支持 FP4。机架版叫 GB200 NVL72。"],
+  st:["Server shipments to four Southeast Asian countries paused from November 2026.","2026 年 11 月起暂停向东南亚四国出货服务器。"]},
+ {n:"B300",fam:"flag",v:"nv",arch:"Blackwell Ultra",yr:2025,mem:288,mt:"HBM3e",bw:8.0,bf:2250,f8:4500,f4:13500,link:"NVLink 1800",nvl:true,w:1100,lo:5.47,md:10.40,s:[5,5,3,3,2],tags:["hgx"],
+  one:["288 GB and about 50% more FP4, built for very large model inference. The rack version is GB300 NVL72.","显存 288 GB，FP4 再快约 50%，专为超大模型推理设计。机架版叫 GB300 NVL72。"],
+  st:["Server shipments to four Southeast Asian countries paused from November 2026.","2026 年 11 月起暂停向东南亚四国出货服务器。"]},
+ {n:"RTX PRO 6000",fam:"infer",v:"nv",arch:"Blackwell",yr:2025,mem:96,mt:"GDDR7",bw:1.6,bf:"≈500",f8:"≈1000",f4:"≈2000",link:"PCIe",nvl:false,w:600,lo:0.70,md:2.35,s:[1,3,5,4,2],tags:["pcie","mig"],
+  one:["A single server card with 96 GB that splits into four 24 GB slices (MIG). Good for renting inference to smaller companies.","服务器版的单卡，96 GB，可以切成 4 个 24 GB 来用（MIG）。适合租给中小企业跑推理。"],
+  st:["Server shipments to four Southeast Asian countries paused from November 2026.","2026 年 11 月起暂停向东南亚四国出货服务器。"]},
+ {n:"R200",fam:"flag",v:"nv",arch:"Rubin",yr:2026,mem:288,mt:"HBM4",bw:22,bf:null,f8:null,f4:"50000*",link:"NVLink 3600",nvl:true,w:null,lo:null,md:null,s:[5,5,2,2,1],tags:["next","prov"],
+  one:["Next-generation flagship: 22 TB/s, nearly three times B300. Shipping to large clouds from the second half of 2026.","下一代旗舰，带宽 22 TB/s，接近 B300 的 3 倍。2026 年下半年开始交付给大型云厂商。"],
+  st:["* 50 PF is NVIDIA's quoted inference figure, measured differently from the other cards; many specs are not public yet.","* 50 PF 是 NVIDIA 宣传的推理性能，计算口径和其他卡不同；很多规格还没公开。"]},
+ {n:"MI300X",fam:"amd",v:"amd",arch:"CDNA 3",yr:2023,mem:192,mt:"HBM3",bw:5.3,bf:1307,f8:2615,f4:null,link:"Infinity Fabric 896",nvl:true,w:750,lo:2.57,md:3.88,s:[3,5,3,4,3],tags:["oam"],
+  one:["AMD's main card: 192 GB, 2.4 times H100. Strong for large-model inference; the training software stack (ROCm) is less mature.","AMD 主力卡，显存 192 GB，是 H100 的 2.4 倍。大模型推理很强，训练的软件生态（ROCm）稍弱。"]},
+ {n:"MI325X",fam:"amd",v:"amd",arch:"CDNA 3",yr:2024,mem:256,mt:"HBM3e",bw:6.0,bf:1307,f8:2615,f4:null,link:"Infinity Fabric 896",nvl:true,w:1000,lo:2.45,md:3.15,s:[3,5,3,5,3],tags:["oam"],
+  one:["MI300X with 256 GB. It rents for less than H100, the best-value large-memory inference card.","MI300X 的大显存版，256 GB。租价比 H100 还低，是大显存推理里最划算的选择。"]},
+ {n:"MI355X",fam:"amd",v:"amd",arch:"CDNA 4",yr:2025,mem:288,mt:"HBM3e",bw:8.0,bf:"≈2500",f8:"≈5000",f4:"≈10000",link:"Infinity Fabric",nvl:true,w:1400,lo:5.75,md:7.28,s:[4,5,3,3,2],tags:["oam","liq"],
+  one:["Competes with B200 and B300: FP4 support and 288 GB.","对标 B200 / B300，支持 FP4，显存 288 GB。"]},
+ {n:"Ascend 910B",nz:"昇腾 910B",fam:"hw",v:"hw",arch:"Huawei Da Vinci",yr:2023,mem:64,mt:"HBM2e",bw:"≈1.6",bf:"≈320",f8:null,f4:null,link:"HCCS",nvl:true,w:"≈400",lo:null,md:null,s:[2,2,3,2,1],tags:["dom"],
+  one:["China's main domestic substitute, roughly A100 class.","中国国内的主力替代卡，大约是 A100 的水平。"],
+  st:["The US says using Ascend anywhere may breach export controls; Southeast Asian customers should be careful.","美国认为在任何地方使用昇腾都可能违反出口管制，东南亚客户要特别小心。"]},
+ {n:"Ascend 910C",nz:"昇腾 910C",fam:"hw",v:"hw",arch:"Huawei Da Vinci",yr:2025,mem:128,mt:"HBM",bw:"≈3.2",bf:"≈780",f8:null,f4:null,link:"HCCS",nvl:true,w:null,lo:null,md:null,s:[3,3,3,2,1],tags:["dom"],
+  one:["Two 910B dies in one package, roughly 60–80% of H100; used mainly in Huawei's CloudMatrix 384.","两颗 910B 封装在一起，大约是 H100 的 60–80%，主要用在华为 CloudMatrix 384 超节点。"],
+  st:["Specs are industry estimates; hard to obtain outside China.","规格是业界估计，海外基本拿不到。"]}
+];
+const T={
+  dims:[["Training","训练"],["Large-model inference","大模型推理"],["Small/mid inference","中小模型推理"],["Value","性价比"],["SEA availability","东南亚可得"]],
+  fam:[["all","All","全部"],["flag","NVIDIA flagship","NVIDIA 旗舰"],["infer","Inference / PCIe","推理 / PCIe 卡"],["cn","China-market","中国特供"],["amd","AMD","AMD"],["hw","Huawei","华为"]],
+  sort:[["avg","Total","总分"],["train","Training","训练"],["big","Large-model inference","大模型推理"],["small","Small/mid inference","中小模型推理"],["value","Value","性价比"],["avail","SEA availability","东南亚可得"],["mem","Memory","显存"],["year","Year (newest)","年份（新→旧）"]],
+  tags:{pcie:["PCIe","PCIe"],cloud:["Common on cloud","云上常见"],sxm:["SXM","SXM"],cn:["China-market","中国特供"],lowp:["Low power","低功耗"],gfx:["Graphics","图形"],hgx:["HGX 8-GPU","HGX 8 卡"],mig:["MIG","MIG"],next:["Next-gen","新一代"],prov:["Provisional score","暂定评分"],oam:["OAM 8-GPU","OAM 8 卡"],liq:["Liquid-cooled","液冷"],dom:["China domestic","中国国产"]},
+  ven:{nv:["NVIDIA","NVIDIA"],cn:["China-market","中国特供"],amd:["AMD","AMD"],hw:["Huawei","华为"]},
+  total:["TOTAL","总分"],mem:["Memory","显存"],bw:["Bandwidth","带宽"],rent:["Rent low / median","租价 低 / 中位"],note:["Note","注意"],
+  cols:[["Model","型号"],["Arch","架构"],["Year","年份"],["Memory GB","显存 GB"],["Type","类型"],["BW TB/s","带宽 TB/s"],["BF16","BF16"],["FP8","FP8"],["FP4","FP4"],["Interconnect GB/s","卡间互联 GB/s"],["Power W","功耗 W"],["Low $/h","最低租价"],["Median $/h","中位租价"],["Total","总分"]],
+  maphint:["Hover or tap a dot for that GPU's details.","把鼠标移到点上，或用手指点一下，可以看那张卡的详情。"],
+  xlab:["Bandwidth TB/s (log) → generation speed","带宽 TB/s（对数刻度）→ 生成速度"],ylab:["Memory GB → model size that fits","显存 GB → 装得下多大的模型"],
+  median:["median","中位租价"],perh:["/h","/小时"],
+  s1:["① Weights","① 权重"],s2:["② KV","② KV"],s3:["③ (① + ②) × 1.1 headroom","③ (① + ②) × 1.1 预留空间"],need:["Memory needed","需要显存"],tok:["token","token"],usr:["users","人"],
+  cheap:["CHEAPEST","最便宜"],few:["FEWEST GPUs","卡数最少"],fast:["FASTEST","最快"],none:["NO FIT","没有合适的卡"],nonetx:["Try another precision, fewer users or a shorter context.","换一个精度，或者减少并发人数、上下文长度再试。"],
+  rcols:[["Model","型号"],["Memory / GPU","单卡显存"],["GPUs","需要几张"],["$ / hour","每小时成本"],["Ceiling tok/s","速度上限 tok/s"],["Notes","备注"]],
+  nprec:["no ","不支持 "],nkv:["one user's KV does not fit","单人 KV 放不下"],npcie:["PCIe multi-GPU, slower","PCIe 多卡，速度打折"],nnode:["more than 8 GPUs: ","超过 8 卡，要 "],nnode2:[" servers"," 台机器"],nprice:["no public price","没有公开租价"]
+};
+let L=0;
+const tr=a=>a[L];
+const num=v=>v==null?null:(typeof v==="number"?v:(parseFloat(String(v).replace(/[^\d.]/g,""))||null));
+const DIMK=["train","big","small","value","avail"];
+const VC={nv:"--nv",cn:"--cn",amd:"--amd",hw:"--hw"};
+G.forEach(g=>{g.avg=g.s.reduce((a,b)=>a+b,0)/5;DIMK.forEach((k,i)=>g[k]=g.s[i]);g.memN=num(g.mem);g.bwN=num(g.bw)});
+const nm=g=>L&&g.nz?g.nz:g.n;
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const hooks=[];
+
+/* language */
+(function(){
+  let saved=null;try{saved=localStorage.getItem("fx-lang")}catch(e){}
+  const h=location.hash==="#zh"?"zh":location.hash==="#en"?"en":null;
+  const start=h||saved||((navigator.language||"").toLowerCase().startsWith("zh")?"zh":"en");
+  const set=l=>{L=l==="zh"?1:0;document.documentElement.dataset.l=l;document.documentElement.lang=l==="zh"?"zh-Hans":"en";try{localStorage.setItem("fx-lang",l)}catch(e){}hooks.forEach(f=>f())};
+  document.getElementById("langbtn").onclick=()=>set(L?"en":"zh");
+  window.__setLang=set;window.__startLang=start;
+})();
+
+/* hero die */
+(function(){
+  const cv=document.getElementById("die"),ctx=cv.getContext("2d");
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const N=12,cells=[];for(let i=0;i<N*N;i++)cells.push({p:Math.random()*Math.PI*2,s:.4+Math.random()*1.2});
+  let W=0;const t0=performance.now();
+  function size(){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);W=r.width;cv.width=r.width*d;cv.height=r.height*d;ctx.setTransform(d,0,0,d,0,0)}
+  function draw(now){
+    const t=(now-t0)/1000,ai=css("--ai"),line=css("--line"),bg=css("--card");
+    ctx.clearRect(0,0,W,W);
+    const pad=W*.1,die=W-pad*2;
+    ctx.strokeStyle=ai;ctx.lineWidth=1;
+    for(let i=0;i<4;i++){const h=die*.18,y=pad+die*.06+i*(die*.22);
+      [pad-W*.065,pad+die+W*.015].forEach(x=>{ctx.globalAlpha=.6;ctx.strokeRect(x,y,W*.05,h);ctx.globalAlpha=.1;ctx.fillStyle=ai;ctx.fillRect(x,y,W*.05,h)})}
+    ctx.globalAlpha=1;ctx.fillStyle=bg;ctx.fillRect(pad,pad,die,die);ctx.strokeStyle=ai;ctx.lineWidth=1.5;ctx.strokeRect(pad,pad,die,die);
+    const g=die*.06,cs=(die-g*2)/N;
+    for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+      const c=cells[y*N+x],a=reduce?(.15+.45*((x*7+y*13)%10)/10):(.08+.5*Math.max(0,Math.sin(t*c.s+c.p+(x+y)*.25)));
+      const px=pad+g+x*cs,py=pad+g+y*cs;
+      ctx.globalAlpha=a;ctx.fillStyle=ai;ctx.fillRect(px+cs*.12,py+cs*.12,cs*.76,cs*.76);
+      ctx.globalAlpha=.7;ctx.strokeStyle=line;ctx.lineWidth=.5;ctx.strokeRect(px+cs*.12,py+cs*.12,cs*.76,cs*.76);
+    }
+    ctx.globalAlpha=.55;ctx.strokeStyle=ai;
+    for(let i=0;i<18;i++){const x=pad+die*.05+i*(die*.9/17);ctx.beginPath();ctx.moveTo(x,pad+die);ctx.lineTo(x,pad+die+W*.04);ctx.stroke()}
+    ctx.globalAlpha=1;
+    if(!reduce)requestAnimationFrame(draw);
+  }
+  size();addEventListener("resize",()=>{size();if(reduce)draw(performance.now())});
+  requestAnimationFrame(draw);
+})();
+
+/* map */
+(function(){
+  const svg=document.getElementById("map"),W=900,H=470,Lp=64,R=24,Tp=20,B=52;
+  const xmin=Math.log10(0.25),xmax=Math.log10(30),ymax=300;
+  const X=v=>Lp+(Math.log10(v)-xmin)/(xmax-xmin)*(W-Lp-R),Y=v=>Tp+(1-v/ymax)*(H-Tp-B);
+  const off={"B300":[10,-8],"MI355X":[10,12],"R200":[-10,-10,"end"],"B200":[10,4],"MI325X":[10,4],"MI300X":[10,4],"H200":[10,4],"H20":[10,4],"H100":[10,16],"A100 80GB":[10,16],"RTX PRO 6000":[-10,-8,"end"],"L40":[-10,-6,"end"],"L40S":[10,-6],"L4":[-10,-6,"end"],"T4":[10,12],"A10":[10,4],"Ascend 910B":[10,4],"Ascend 910C":[10,4]};
+  const merged={"A100 80GB":"A100 / A800","H100":"H100 / H800"},hideL={"A800":1,"H800":1};
+  let cur=null;
+  function draw(){
+    let s="";
+    [0,50,100,150,200,250,300].forEach(v=>{s+=`<line x1="${Lp}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${Lp-10}" y="${Y(v)+4}" text-anchor="end" font-size="12" fill="var(--mute)">${v}</text>`});
+    [0.3,0.5,1,2,4,8,16].forEach(v=>{s+=`<line y1="${Tp}" y2="${H-B}" x1="${X(v)}" x2="${X(v)}" stroke="var(--line)" stroke-dasharray="2 4"/><text x="${X(v)}" y="${H-B+20}" text-anchor="middle" font-size="12" fill="var(--mute)">${v}</text>`});
+    s+=`<text x="${(Lp+W-R)/2}" y="${H-8}" text-anchor="middle" font-size="12.5" fill="var(--ink-2)">${tr(T.xlab)}</text>`;
+    s+=`<text transform="translate(16 ${(Tp+H-B)/2}) rotate(-90)" text-anchor="middle" font-size="12.5" fill="var(--ink-2)">${tr(T.ylab)}</text>`;
+    G.filter(g=>g.memN&&g.bwN).forEach(g=>{
+      const cx=X(g.bwN),cy=Y(g.memN),o=off[g.n]||[10,4];
+      s+=`<g class="pt" data-i="${G.indexOf(g)}" tabindex="0" style="cursor:pointer"><circle cx="${cx}" cy="${cy}" r="14" fill="transparent"/><circle cx="${cx}" cy="${cy}" r="6.5" fill="var(${VC[g.v]})" stroke="var(--card)" stroke-width="1.5"/><text x="${cx+o[0]}" y="${cy+o[1]}" text-anchor="${o[2]||"start"}" font-size="12.5" font-weight="600" fill="var(--ink)">${hideL[g.n]?"":esc(merged[g.n]||nm(g))}</text></g>`;
+    });
+    svg.innerHTML=s;
+    svg.querySelectorAll(".pt").forEach(p=>{const i=+p.dataset.i;["mouseenter","focus","click"].forEach(ev=>p.addEventListener(ev,()=>show(i)))});
+    document.getElementById("legend").innerHTML=Object.entries(T.ven).map(([k,l])=>`<span><i style="background:var(${VC[k]})"></i>${tr(l)}</span>`).join("");
+    if(cur==null)document.getElementById("maptip").textContent=tr(T.maphint);else show(cur);
+  }
+  function show(i){cur=i;const g=G[i];document.getElementById("maptip").innerHTML=`<b>${esc(nm(g))}</b>　${g.memN} GB ${g.mt} · ${g.bw} TB/s · ${esc(g.link)}${g.md?` · ${tr(T.median)} $${g.md.toFixed(2)}${tr(T.perh)}`:""} · ${tr(T.total)} ${g.avg.toFixed(1)}　${esc(tr(g.one))}`}
+  hooks.push(draw);
+})();
+
+/* calculator */
+(function(){
+  const $=id=>document.getElementById(id);
+  let prec=1;
+  const segBtns=[...$("prec").children];
+  segBtns.forEach(b=>b.onclick=()=>{prec=+b.dataset.v;run()});
+  $("preset").onchange=()=>{const v=$("preset").value;if(v!=="custom"){const[p,k]=v.split(",");$("params").value=p;$("kvtok").value=k}run()};
+  ["params","kvtok"].forEach(id=>$(id).addEventListener("input",()=>{$("preset").value="custom";run()}));
+  ["users","ctx","kv8"].forEach(id=>$(id).addEventListener("input",run));
+  const f=(x,d=1)=>x.toLocaleString("en-US",{maximumFractionDigits:d,minimumFractionDigits:d});
+  const supports=g=>prec===1?g.f8!=null:prec===0.5?g.f4!=null:true;
+  function run(){
+    segBtns.forEach(b=>b.setAttribute("aria-pressed",+b.dataset.v===prec));
+    const P=Math.max(0,+$("params").value||0),kvt=Math.max(0,+$("kvtok").value||0),U=Math.max(1,Math.round(+$("users").value||1)),C=Math.max(1,+$("ctx").value||1),kf=$("kv8").checked?.5:1;
+    const w=P*prec,kv1=kvt*kf*C/1024,kv=kv1*U,tot=(w+kv)*1.1,pn={2:"FP16",1:"FP8",0.5:"FP4"}[prec];
+    $("steps").innerHTML=`<div><span>${tr(T.s1)} ${P}B × ${prec} byte (${pn})</span><span>${f(w)} GB</span></div>
+      <div><span>${tr(T.s2)} ${kvt} MB × ${C.toLocaleString()} ${tr(T.tok)} × ${U} ${tr(T.usr)}${kf<1?" × ½":""}</span><span>${f(kv)} GB</span></div>
+      <div><span>${tr(T.s3)}</span><span></span></div>
+      <div class="tot"><span>${tr(T.need)}</span><span>${f(tot)} GB</span></div>`;
+    const rows=G.filter(g=>g.memN).map(g=>{
+      const ok=supports(g);const n=Math.max(1,Math.ceil(tot/g.memN));
+      const fitOne=(w/n+kv1)<=g.memN,eff=g.nvl?n:1+(n-1)*0.5,tps=eff*g.bwN*1000/(w+kv1);
+      const cost=g.md!=null?n*g.md:null,notes=[];
+      if(!ok)notes.push(tr(T.nprec)+pn);
+      if(!fitOne)notes.push(tr(T.nkv));
+      if(n>1&&!g.nvl)notes.push(tr(T.npcie));
+      if(n>8)notes.push(tr(T.nnode)+Math.ceil(n/8)+tr(T.nnode2));
+      if(g.md==null)notes.push(tr(T.nprice));
+      return {g,n,tps,cost,usable:ok&&fitOne&&g.md!=null,notes};
+    });
+    rows.sort((a,b)=>(b.usable-a.usable)||((a.cost??1e9)-(b.cost??1e9)));
+    const good=rows.filter(r=>r.usable),cheap=good[0];
+    const fast=[...good].sort((a,b)=>b.tps-a.tps)[0],few=[...good].sort((a,b)=>(a.n-b.n)||(a.cost-b.cost))[0];
+    const card=(r,l)=>`<div class="pick"><div class="rk">${tr(l)}</div><div class="nm">${esc(nm(r.g))} ×${r.n}</div><div class="ln">$${f(r.cost,2)}${tr(T.perh)} · ≈${f(r.tps,0)} tok/s</div></div>`;
+    $("picks").innerHTML=good.length?card(cheap,T.cheap)+card(few,T.few)+card(fast,T.fast):`<div class="pick"><div class="rk">${tr(T.none)}</div><div class="ln">${tr(T.nonetx)}</div></div>`;
+    $("rtab").innerHTML=`<thead><tr>${T.rcols.map(c=>`<th>${tr(c)}</th>`).join("")}</tr></thead><tbody>`+
+      rows.map(r=>{const u=r.usable?"":"na",h=r===cheap?"hi":u;return `<tr><td class="${u}">${esc(nm(r.g))}</td><td class="${u}">${r.g.memN} GB</td><td class="${h}">${r.n}</td><td class="${h}">${r.cost!=null?"$"+f(r.cost,2):"—"}</td><td class="${u}">${f(r.tps,0)}</td><td class="${r.notes.length?"warn":""}">${r.notes.join("; ")||"—"}</td></tr>`}).join("")+"</tbody>";
+  }
+  hooks.push(run);
+})();
+
+/* cards + table */
+(function(){
+  let fam="all",sortKey="avg";
+  try{const a=localStorage.getItem("fx-fam");if(a)fam=a;const b=localStorage.getItem("fx-sort");if(b)sortKey=b}catch(e){}
+  const famEl=document.getElementById("fam"),sortEl=document.getElementById("sort");
+  sortEl.onchange=()=>{sortKey=sortEl.value;try{localStorage.setItem("fx-sort",sortKey)}catch(e){}render()};
+  const fmt=(v,u)=>v==null?"—":(typeof v==="string"?esc(v):(v>=1000?v.toLocaleString("en-US"):v))+(u?`<small> ${u}</small>`:"");
+  const price=g=>g.md==null?"—":`$${g.lo.toFixed(2)}<small> / $${g.md.toFixed(2)}</small>`;
+  const marks=v=>`<span class="marks ${v===5?"s5":""}" aria-label="${v}/5">`+[1,2,3,4,5].map(i=>`<i class="${i<=v?"on":""}"></i>`).join("")+"</span>";
+  const topAvg=Math.max(...G.map(g=>g.avg));
+  function render(){
+    famEl.innerHTML="";T.fam.forEach(([k,en,zh])=>{const b=document.createElement("button");b.className="chip";b.type="button";b.textContent=L?zh:en;b.setAttribute("aria-pressed",k===fam);
+      b.onclick=()=>{fam=k;try{localStorage.setItem("fx-fam",k)}catch(e){}render()};famEl.appendChild(b)});
+    sortEl.innerHTML=T.sort.map(([k,en,zh])=>`<option value="${k}">${L?zh:en}</option>`).join("");sortEl.value=sortKey;
+    const a=G.filter(g=>fam==="all"||g.fam===fam).sort((x,y)=>sortKey==="mem"?y.memN-x.memN:sortKey==="year"?y.yr-x.yr:(y[sortKey]-x[sortKey])||(y.avg-x.avg));
+    document.getElementById("grid").innerHTML=a.map(g=>`
+    <article class="card" style="--fc:var(${VC[g.v]})">
+      <div class="ctop"><div><div class="name">${esc(nm(g))}</div><div class="meta">${esc(g.arch)} · ${g.yr} · ${esc(g.link)}</div></div>
+        <div class="total ${g.avg===topAvg?"top":""}"><div class="v">${g.avg.toFixed(1)}</div><div class="t">${tr(T.total)}</div></div></div>
+      <div class="tags">${g.tags.map(t=>`<span class="tag ${t==="cn"||t==="dom"?"cn":t==="next"?"new":""}">${tr(T.tags[t])}</span>`).join("")}</div>
+      <div class="specs">
+        <div class="spec"><div class="sl">${tr(T.mem)}</div><div class="sv">${fmt(g.mem,"GB")}</div></div>
+        <div class="spec"><div class="sl">${tr(T.bw)}</div><div class="sv">${fmt(g.bw,"TB/s")}</div></div>
+        <div class="spec"><div class="sl">BF16</div><div class="sv">${fmt(g.bf,"TF")}</div></div>
+        <div class="spec"><div class="sl">FP8</div><div class="sv">${fmt(g.f8,"TF")}</div></div>
+        <div class="spec"><div class="sl">FP4</div><div class="sv">${fmt(g.f4,"TF")}</div></div>
+        <div class="spec"><div class="sl">${tr(T.rent)}</div><div class="sv">${price(g)}</div></div>
+      </div>
+      <div class="scores">${DIMK.map((k,i)=>`<div class="srow"><span>${tr(T.dims[i])}</span>${marks(g[k])}</div>`).join("")}</div>
+      <p class="one">${esc(tr(g.one))}</p>
+      ${g.st?`<div class="status"><b>${tr(T.note)}</b>　${esc(tr(g.st))}</div>`:""}
+    </article>`).join("");
+    const keys=["n","arch","yr","mem","mt","bw","bf","f8","f4","link","w","lo","md","avg"];
+    const best={mem:Math.max(...a.map(g=>g.memN||0)),bw:Math.max(...a.map(g=>g.bwN||0)),avg:Math.max(...a.map(g=>g.avg))};
+    document.getElementById("tbl").innerHTML=`<thead><tr>${T.cols.map(c=>`<th>${tr(c)}</th>`).join("")}</tr></thead><tbody>`+
+      a.map(g=>`<tr>${keys.map(k=>{let v=k==="n"?nm(g):g[k],cls="";
+        if((k==="mem"&&g.memN===best.mem)||(k==="bw"&&g.bwN===best.bw)||(k==="avg"&&g.avg===best.avg))cls="hi";
+        if(k==="lo"||k==="md")v=v==null?"—":"$"+v.toFixed(2);else if(k==="avg")v=v.toFixed(1);else if(v==null)v="—";else if(typeof v==="number"&&v>=1000&&k!=="yr")v=v.toLocaleString("en-US");
+        return `<td class="${cls}">${esc(v)}</td>`}).join("")}</tr>`).join("")+"</tbody>";
+  }
+  hooks.push(render);
+})();
+
+window.__setLang(window.__startLang);
+</script>
+</body>
+</html>
