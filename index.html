@@ -42,7 +42,9 @@ a{color:inherit;text-decoration:none}
 /* nav */
 header.nav{position:sticky;top:0;z-index:30;background:rgba(11,19,34,.86);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 header.nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px;height:64px}
-.brand{font-family:var(--display);font-weight:700;font-size:22px;letter-spacing:.14em;color:var(--gold)}
+.brand{display:inline-flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;letter-spacing:.12em;color:var(--mute)}
+.brand .mk{display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--gold);color:var(--gold);font-weight:500;font-size:12px;letter-spacing:.04em;border-radius:2px}
+@media (max-width:420px){.brand .bt{display:none}}
 .links{display:flex;align-items:center;gap:26px;font-size:14px}
 .links a{color:var(--text-2);transition:color .2s}
 .links a:hover{color:var(--gold)}
@@ -181,6 +183,7 @@ a.b:hover .arr{opacity:1;transform:translate(3px,-3px)}
 .logrow .when.now{color:var(--gold)}
 .logrow b{font-family:var(--display);font-weight:700;font-size:20px;color:var(--text)}
 .logrow em{font-style:normal;color:var(--text-2)}
+.logrow .co{margin-left:12px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);vertical-align:2px}
 .certs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:40px}
 .cert{border:1px solid var(--line);background:var(--kon-2);border-radius:2px;padding:24px;display:flex;flex-direction:column;gap:6px;position:relative}
 .cert::after{content:attr(data-k);position:absolute;right:18px;top:18px;font-family:var(--mono);font-size:12px;color:var(--gold);border:1px solid var(--gold-2);padding:1px 8px;border-radius:2px}
@@ -209,6 +212,22 @@ footer .bottom a{color:var(--text-2);display:inline-flex;align-items:center;gap:
 footer .bottom a:hover{color:var(--gold)}
 footer .bottom span{color:var(--mute);font-family:var(--mono);font-size:12px}
 
+/* tech layer: blueprint grid, GL hero, decode, scenes */
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.5;
+  background-image:linear-gradient(rgba(212,179,106,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(212,179,106,.035) 1px,transparent 1px);background-size:64px 64px}
+main,footer,header.nav{position:relative;z-index:1}
+main{overflow-x:clip}
+header.nav{z-index:30}
+#gl{position:absolute;inset:-12%;display:none}
+#gl canvas{width:100%!important;height:100%!important;display:block}
+.gl-on #gl{display:block}.gl-on #die{visibility:hidden}
+.hud{position:absolute;left:0;top:0;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--mute);line-height:1.7;pointer-events:none}
+.hud b{color:var(--gold);font-weight:500}
+.scan{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.0;pointer-events:none}
+.progress{position:fixed;left:0;top:0;height:2px;width:100%;transform-origin:0 50%;transform:scaleX(0);background:var(--gold);z-index:40}
+.dec{font-variant-ligatures:none}
+.case,.feature,.b{will-change:transform}
+
 /* motion */
 @media (prefers-reduced-motion:no-preference){
   .in1{animation:up 1s .05s cubic-bezier(.2,.8,.2,1) both}
@@ -222,9 +241,10 @@ footer .bottom span{color:var(--mute);font-family:var(--mono);font-size:12px}
 </head>
 <body>
 
+<div class="progress" id="progress" aria-hidden="true"></div>
 <header class="nav">
   <div class="wrap">
-    <a class="brand" href="#top">MARK KHAW</a>
+    <a class="brand" href="#top" aria-label="Mark Khaw, back to top"><span class="mk">MK</span><span class="bt">/ genai·sa</span></a>
     <nav class="links" aria-label="Main">
       <a href="#work">Work</a>
       <a href="#builds">Builds</a>
@@ -241,14 +261,14 @@ footer .bottom span{color:var(--mute);font-family:var(--mono);font-size:12px}
   <div class="wrap">
     <div>
       <div class="status in1"><span class="dot" aria-hidden="true"></span><span>GenAI solution architect · Kuala Lumpur</span></div>
-      <h1 class="in2">I turn model capability into <em>numbers</em> a customer can sign off on.</h1>
+      <h1 class="in2" data-decode>I turn model capability into <em>numbers</em> a customer can sign off on.</h1>
       <div class="formula in2"><span>Effective cost</span>= unit price ÷ (usable rate × pass rate)</div>
       <div class="ctas in3">
         <a class="btn solid" href="#work">View work <span aria-hidden="true">→</span></a>
         <a class="btn" href="/fx/">Try f(x), my GPU sizer</a>
       </div>
     </div>
-    <div class="diewrap in3"><canvas id="die" aria-hidden="true"></canvas><div class="seal" aria-hidden="true">見積</div><div class="diecap">MODEL → GPUS → $ / HOUR</div></div>
+    <div class="diewrap in3" id="diewrap"><div id="gl" aria-hidden="true"></div><canvas id="die" aria-hidden="true"></canvas><div class="hud" aria-hidden="true">SM <b id="hudSm">144</b> · HBM <b>8</b><br>FP8 <b id="hudTf">1,979</b> TF</div><div class="seal" aria-hidden="true">見積</div><div class="diecap">MODEL → GPUS → $ / HOUR</div></div>
   </div>
 </section>
 
@@ -267,27 +287,27 @@ footer .bottom span{color:var(--mute);font-family:var(--mono);font-size:12px}
 
 <section class="stats" aria-label="Numbers">
   <div class="wrap">
-    <div class="s"><strong>1 : 15</strong><small>Architect to BD ratio, so I scale by enabling</small></div>
-    <div class="s"><strong>2</strong><small>GenAI Fund talks in Vietnam</small></div>
-    <div class="s"><strong>3×</strong><small>Cheaper usable video, from yield not discount</small></div>
-    <div class="s"><strong>6</strong><small>Markets across Southeast and North Asia</small></div>
+    <div class="s"><strong data-count>1 : 15</strong><small>Architect to BD ratio, so I scale by enabling</small></div>
+    <div class="s"><strong data-count>2</strong><small>GenAI Fund talks in Vietnam</small></div>
+    <div class="s"><strong data-count>3×</strong><small>Cheaper usable video, from yield not discount</small></div>
+    <div class="s"><strong data-count>6</strong><small>Markets across Southeast and North Asia</small></div>
   </div>
 </section>
 <div class="goldrule" aria-hidden="true"></div>
 
 <section id="work" class="wrap sec">
-  <div class="sec-head"><span class="vseal" aria-hidden="true">実戦</span><h2>Field <em>work</em></h2><span class="aside">Two cases · real customers</span></div>
+  <div class="sec-head"><span class="vseal" aria-hidden="true">実戦</span><h2 data-decode>Field <em>work</em></h2><span class="aside">Two cases · real customers</span></div>
   <div class="cases">
     <article class="case">
       <div class="kind">Video generation</div>
-      <div class="big">1 in 12 → 1 in 3–4<small>Usable clips per generation</small></div>
+      <div class="big" data-decode>1 in 12 → 1 in 3–4<small>Usable clips per generation</small></div>
       <h3>The yield problem nobody priced in</h3>
       <p>A content platform asked which video model was best. The real blocker was rejected generations and frame drift eating their margin. I reframed the deal around effective cost per usable clip.</p>
       <div class="facts"><div><small>Yield</small>1 in 12 → 1 in 3–4</div><div><small>Outcome</small>Top account on team</div></div>
     </article>
     <article class="case">
       <div class="kind">Cross-border cloud</div>
-      <div class="big">~3 months<small>From migration to scale</small></div>
+      <div class="big" data-decode>~3 months<small>From migration to scale</small></div>
       <h3>"Just copy it" that couldn't be copied</h3>
       <p>An edtech customer wanted its Vietnam stack cloned to a second region. Data-localisation rules meant two isolated environments across two clouds. I called the cost early, then the account grew into GPU fine-tuning.</p>
       <div class="facts"><div><small>Time to scale</small>~3 months</div><div><small>Monthly spend</small>Five figures, USD</div></div>
@@ -296,7 +316,7 @@ footer .bottom span{color:var(--mute);font-family:var(--mono);font-size:12px}
 </section>
 
 <section id="builds" class="wrap sec">
-  <div class="sec-head"><span class="vseal" aria-hidden="true">作品</span><h2>Things I <em>build</em></h2><span class="aside">Shipped and in progress</span></div>
+  <div class="sec-head"><span class="vseal" aria-hidden="true">作品</span><h2 data-decode>Things I <em>build</em></h2><span class="aside">Shipped and in progress</span></div>
 
   <a class="feature" href="/fx/">
     <div class="txt">
@@ -331,7 +351,7 @@ footer .bottom span{color:var(--mute);font-family:var(--mono);font-size:12px}
 </section>
 
 <section id="log" class="wrap sec">
-  <div class="sec-head"><span class="vseal" aria-hidden="true">歩み</span><h2>The path <em>so far</em></h2><span class="aside">2019 — now</span></div>
+  <div class="sec-head"><span class="vseal" aria-hidden="true">歩み</span><h2 data-decode>The path <em>so far</em></h2><span class="aside">2019 — now</span></div>
   <div class="tl-head">
     <p>From data analytics to cloud architecture to GenAI, with a part-time master's alongside work.</p>
     <div class="tl-legend" aria-hidden="true"><span><i style="background:var(--mute)"></i>Data</span><b>→</b><span><i style="background:var(--ok)"></i>Cloud</span><b>→</b><span><i style="background:var(--gold)"></i>GenAI</span></div>
@@ -339,17 +359,17 @@ footer .bottom span{color:var(--mute);font-family:var(--mono);font-size:12px}
   <div class="tl-scroll">
     <div class="tl tl-anim" role="img" aria-label="Career timeline 2019 to now. Study: TARUMT 2019 to 2021, Universiti Malaya master's 2022 to 2025 part-time. Work: Shimano data scientist 2021 to 2022, Intel business systems analyst 2024 to 2025, Huawei Cloud solution architect 2025, Alibaba Cloud solution architect since August 2025.">
       <div class="tl-axis" aria-hidden="true"><span></span><div class="tl-years"><span style="left:0.0%">2019</span><span style="left:12.5%">2020</span><span style="left:25.0%">2021</span><span style="left:37.5%">2022</span><span style="left:50.0%">2023</span><span style="left:62.5%">2024</span><span style="left:75.0%">2025</span><span style="left:87.5%">2026</span></div></div>
-      <div class="tl-lane" aria-hidden="true"><small>Work</small><div class="tl-track"><div class="tl-bar" style="left:30.21%;width:14.58%;background:var(--mute);"></div><div class="tl-label" style="left:30.21%;top:38px"><b>Shimano</b><small>2021 — 2022</small></div><div class="tl-bar" style="left:62.5%;width:13.54%;background:var(--mute);"></div><div class="tl-label" style="left:62.5%;top:38px"><b>Intel</b><small>2024 — 2025</small></div><div class="tl-bar" style="left:76.04%;width:7.29%;background:var(--ok);"></div><div class="tl-label" style="left:76.04%;top:76px"><b>Huawei Cloud</b><small>Feb — Aug 2025</small></div><div class="tl-bar" style="left:82.29%;width:15.63%;background:linear-gradient(90deg,var(--ok),var(--gold))"></div><div class="tl-label" style="right:2.08%;text-align:right;top:38px"><b>Alibaba Cloud</b><small>Aug 2025 — now</small></div><div class="tl-now" style="left:97.92%"><span>Now</span></div></div></div>
-      <div class="tl-lane study" aria-hidden="true"><small>Study</small><div class="tl-track"><div class="tl-bar study" style="left:0.0%;width:30.21%;border-color:var(--mute);"></div><div class="tl-label" style="left:0.0%;top:38px"><b>TARUMT</b><small>2019 — 2021</small></div><div class="tl-bar study" style="left:37.5%;width:43.75%;border-color:var(--ok);"></div><div class="tl-label" style="left:37.5%;top:38px"><b>Universiti Malaya</b><small>2022 — 2025</small></div></div></div>
+      <div class="tl-lane" aria-hidden="true"><small>Work</small><div class="tl-track"><div class="tl-bar" style="left:30.21%;width:14.58%;background:var(--mute);"></div><div class="tl-label" style="left:30.21%;top:38px"><b>Data scientist</b><small>2021 — 2022</small></div><div class="tl-bar" style="left:62.5%;width:13.54%;background:var(--mute);"></div><div class="tl-label" style="left:62.5%;top:38px"><b>Systems analyst</b><small>2024 — 2025</small></div><div class="tl-bar" style="left:76.04%;width:7.29%;background:var(--ok);"></div><div class="tl-label" style="left:76.04%;top:76px"><b>Cloud SA</b><small>Feb — Aug 2025</small></div><div class="tl-bar" style="left:82.29%;width:15.63%;background:linear-gradient(90deg,var(--ok),var(--gold))"></div><div class="tl-label" style="right:2.08%;text-align:right;top:38px"><b>GenAI SA</b><small>Aug 2025 — now</small></div><div class="tl-now" style="left:97.92%"><span>Now</span></div></div></div>
+      <div class="tl-lane study" aria-hidden="true"><small>Study</small><div class="tl-track"><div class="tl-bar study" style="left:0.0%;width:30.21%;border-color:var(--mute);"></div><div class="tl-label" style="left:0.0%;top:38px"><b>BSc Data Science</b><small>2019 — 2021</small></div><div class="tl-bar study" style="left:37.5%;width:43.75%;border-color:var(--ok);"></div><div class="tl-label" style="left:37.5%;top:38px"><b>MSc Computer Science</b><small>2022 — 2025</small></div></div></div>
     </div>
   </div>
   <div class="tl-hint">Swipe the timeline sideways to see all of it.</div>
   <div class="log">
-    <div class="logrow"><span class="when now">Aug 2025 — now</span><span><b>Solution Architect, Alibaba Cloud</b><br><em>GenAI and cloud adoption for SMB customers across Indonesia, Vietnam and Malaysia. Video, voice and LLM PoCs. Spoke at two GenAI Fund events in Vietnam.</em></span></div>
-    <div class="logrow"><span class="when">Feb — Aug 2025</span><span><b>Cloud Solution Architect, Huawei Cloud</b><br><em>Enterprise PoCs, proposals, RFP and RFI work with Africa and China teams.</em></span></div>
-    <div class="logrow"><span class="when">2024 — 2025</span><span><b>Business Systems Analyst, Intel</b><br><em>Validated SAP HANA pipelines across Snowflake and Databricks.</em></span></div>
-    <div class="logrow"><span class="when">2022 — 2025</span><span><b>Master of Computer Science, Universiti Malaya</b><br><em>GPA 3.77. Advanced Algorithms, Advanced Machine Learning, Cloud Computing.</em></span></div>
-    <div class="logrow"><span class="when">2021 — 2022</span><span><b>Data Scientist, Shimano</b><br><em>Led a five-person ML project; decision-tree classifier above 90% accuracy.</em></span></div>
+    <div class="logrow"><span class="when now">Aug 2025 — now</span><span><b>Solution Architect</b><span class="co">Alibaba Cloud</span><br><em>GenAI and cloud adoption for SMB customers across Indonesia, Vietnam and Malaysia. Video, voice and LLM PoCs. Spoke at two GenAI Fund events in Vietnam.</em></span></div>
+    <div class="logrow"><span class="when">Feb — Aug 2025</span><span><b>Cloud Solution Architect</b><span class="co">Huawei Cloud</span><br><em>Enterprise PoCs, proposals, RFP and RFI work with Africa and China teams.</em></span></div>
+    <div class="logrow"><span class="when">2024 — 2025</span><span><b>Business Systems Analyst</b><span class="co">Intel</span><br><em>Validated SAP HANA pipelines across Snowflake and Databricks.</em></span></div>
+    <div class="logrow"><span class="when">2022 — 2025</span><span><b>Master of Computer Science</b><span class="co">Universiti Malaya</span><br><em>GPA 3.77. Advanced Algorithms, Advanced Machine Learning, Cloud Computing.</em></span></div>
+    <div class="logrow"><span class="when">2021 — 2022</span><span><b>Data Scientist</b><span class="co">Shimano</span><br><em>Led a five-person ML project; decision-tree classifier above 90% accuracy.</em></span></div>
   </div>
   <div class="certs">
     <div class="cert" data-k="ACP"><small>Dec 2025</small><b>Alibaba Cloud Certified Professional: Cloud Architect</b></div>
@@ -359,7 +379,7 @@ footer .bottom span{color:var(--mute);font-family:var(--mono);font-size:12px}
 </section>
 
 <section id="notes" class="wrap sec">
-  <div class="sec-head"><span class="vseal" aria-hidden="true">手記</span><h2><em>Notes</em></h2><a class="aside allnotes" href="/blog/">All notes · 全部笔记 →</a></div>
+  <div class="sec-head"><span class="vseal" aria-hidden="true">手記</span><h2 data-decode><em>Notes</em></h2><a class="aside allnotes" href="/blog/">All notes · 全部笔记 →</a></div>
   <div class="notes">
     {%- for post in site.posts limit:3 %}
     {%- assign t = site.data.i18n[post.lang] | default: site.data.i18n.en %}
@@ -372,7 +392,7 @@ footer .bottom span{color:var(--mute);font-family:var(--mono);font-size:12px}
 <footer id="contact">
   <div class="wrap">
     <div class="lt">Let's talk</div>
-    <a class="mail" href="mailto:zhe991023@gmail.com">zhe991023@gmail.com</a>
+    <a class="mail" data-decode href="mailto:zhe991023@gmail.com">zhe991023@gmail.com</a>
     <div class="bottom">
       <div style="display:flex;flex-wrap:wrap;gap:28px">
         <a href="https://www.linkedin.com/in/mark-khaw/">LinkedIn ↗</a>
@@ -384,61 +404,204 @@ footer .bottom span{color:var(--mute);font-family:var(--mono);font-size:12px}
   </div>
 </footer>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
 <script>
-// Hero chip: a GPU die whose SM tiles glow like gold leaf. Static when reduced motion is on.
-(function () {
-  var cv = document.getElementById('die');
-  if (!cv || !cv.getContext) return;
-  var ctx = cv.getContext('2d');
-  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var N = 12, cells = [], W = 0, t0 = performance.now();
-  for (var i = 0; i < N * N; i++) cells.push({ p: Math.random() * Math.PI * 2, s: .4 + Math.random() * 1.2 });
-  var GOLD = '#D4B36A', LINE = '#243352', BG = '#101A2E';
-  function size() {
-    var r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
-    W = r.width; cv.width = r.width * d; cv.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+document.addEventListener('DOMContentLoaded', function () {
+var REDUCE = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var WIDE = window.matchMedia('(min-width: 901px)').matches;
+
+// ---- 1. Hero: 3D particle GPU (three.js). Falls back to the flat 2D chip below.
+var GL = (function () {
+  if (REDUCE || !window.THREE) return null;
+  var host = document.getElementById('gl'), wrap = document.getElementById('diewrap');
+  try {
+    var r = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  } catch (e) { return null; }
+  r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  document.documentElement.classList.add('gl-on');
+  host.appendChild(r.domElement);
+  var scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(38, 1, .1, 100);
+  cam.position.set(0, 0, 12.5);
+  var pts = [], tgt = [];
+  function push(x, y, z) { tgt.push(x, y, z); pts.push((Math.random() - .5) * 26, (Math.random() - .5) * 26, (Math.random() - .5) * 26); }
+  var N = WIDE ? 16 : 11, S = 3.2, step = S * 2 / N;
+  for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) for (var k = 0; k < 3; k++)
+    push(-S + step * (i + .5) + (Math.random() - .5) * step * .5, -S + step * (j + .5) + (Math.random() - .5) * step * .5, k * .08);
+  for (var h = 0; h < 4; h++) for (var q = 0; q < (WIDE ? 90 : 50); q++) {
+    var side = q % 2 ? 1 : -1;
+    push(side * (S + .55 + Math.random() * .35), -S + .3 + h * 1.65 + Math.random() * 1.3, Math.random() * .5);
   }
-  function draw(now) {
-    var t = (now - t0) / 1000;
-    ctx.clearRect(0, 0, W, W);
-    var pad = W * .1, die = W - pad * 2;
-    ctx.strokeStyle = GOLD; ctx.lineWidth = 1;
-    for (var k = 0; k < 4; k++) {
-      var h = die * .18, y = pad + die * .06 + k * (die * .22);
-      [pad - W * .065, pad + die + W * .015].forEach(function (x) {
-        ctx.globalAlpha = .55; ctx.strokeRect(x, y, W * .05, h);
-        ctx.globalAlpha = .12; ctx.fillStyle = GOLD; ctx.fillRect(x, y, W * .05, h);
-      });
+  for (var e = 0; e < (WIDE ? 380 : 180); e++) { var t = Math.random() * Math.PI * 2, rr = S * 1.45 + Math.random() * 2.2; push(Math.cos(t) * rr, Math.sin(t) * rr, (Math.random() - .5) * 3); }
+  var geo = new THREE.BufferGeometry();
+  var pos = new Float32Array(pts); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  var mat = new THREE.PointsMaterial({ color: 0xD4B36A, size: WIDE ? .07 : .085, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false });
+  var cloud = new THREE.Points(geo, mat); scene.add(cloud);
+  var frame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(S * 2.08, S * 2.08, .3)), new THREE.LineBasicMaterial({ color: 0xA88A47, transparent: true, opacity: .55 }));
+  scene.add(frame);
+  var state = { assemble: 0, scatter: 0, mx: 0, my: 0 };
+  function size() { var b = host.getBoundingClientRect(); r.setSize(b.width, b.height, false); cam.aspect = b.width / b.height; cam.updateProjectionMatrix(); }
+  size(); window.addEventListener('resize', size);
+  window.addEventListener('pointermove', function (ev) { state.mx = ev.clientX / innerWidth - .5; state.my = ev.clientY / innerHeight - .5; });
+  var t0 = performance.now();
+  (function loop(now) {
+    var t = (now - t0) / 1000, a = state.assemble, sc = state.scatter;
+    for (var n = 0; n < tgt.length; n += 3) {
+      var wob = Math.sin(t * 1.3 + n) * .03;
+      pos[n] = pts[n] + (tgt[n] - pts[n]) * a; pos[n] += (tgt[n] * 2.4 + (n % 7 - 3)) * sc;
+      pos[n + 1] = pts[n + 1] + (tgt[n + 1] - pts[n + 1]) * a + wob; pos[n + 1] += (tgt[n + 1] * 2.4) * sc;
+      pos[n + 2] = pts[n + 2] + (tgt[n + 2] - pts[n + 2]) * a; pos[n + 2] += (n % 11 - 5) * sc;
     }
-    ctx.globalAlpha = 1; ctx.fillStyle = BG; ctx.fillRect(pad, pad, die, die);
-    ctx.strokeStyle = GOLD; ctx.lineWidth = 1.5; ctx.strokeRect(pad, pad, die, die);
-    var g = die * .06, cs = (die - g * 2) / N;
-    for (var yy = 0; yy < N; yy++) for (var xx = 0; xx < N; xx++) {
-      var c = cells[yy * N + xx];
-      var a = reduce ? (.2 + .5 * ((xx * 7 + yy * 13) % 10) / 10) : (.1 + .6 * Math.max(0, Math.sin(t * c.s + c.p + (xx + yy) * .25)));
-      var px = pad + g + xx * cs, py = pad + g + yy * cs;
-      ctx.globalAlpha = a; ctx.fillStyle = GOLD; ctx.fillRect(px + cs * .12, py + cs * .12, cs * .76, cs * .76);
-      ctx.globalAlpha = .6; ctx.strokeStyle = LINE; ctx.lineWidth = .5; ctx.strokeRect(px + cs * .12, py + cs * .12, cs * .76, cs * .76);
-    }
-    ctx.globalAlpha = .6; ctx.strokeStyle = GOLD;
-    for (var p = 0; p < 18; p++) { var x2 = pad + die * .05 + p * (die * .9 / 17); ctx.beginPath(); ctx.moveTo(x2, pad + die); ctx.lineTo(x2, pad + die + W * .04); ctx.stroke(); }
-    ctx.globalAlpha = 1;
-    if (!reduce) requestAnimationFrame(draw);
-  }
-  size();
-  window.addEventListener('resize', function () { size(); if (reduce) draw(performance.now()); });
-  requestAnimationFrame(draw);
+    geo.attributes.position.needsUpdate = true;
+    cloud.rotation.y += ((state.mx * .7 - .22) - cloud.rotation.y) * .05;
+    cloud.rotation.x += ((state.my * .5 + .16) - cloud.rotation.x) * .05;
+    frame.rotation.copy(cloud.rotation); frame.material.opacity = .55 * a * (1 - sc);
+    mat.opacity = .9 * (1 - sc * .7);
+    r.render(scene, cam);
+    requestAnimationFrame(loop);
+  })(t0);
+  return state;
 })();
-// Grow the timeline bars when the section scrolls into view.
+
+if (!GL) {
+(function () {
+    var cv = document.getElementById('die');
+    if (!cv || !cv.getContext) return;
+    var ctx = cv.getContext('2d');
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var N = 12, cells = [], W = 0, t0 = performance.now();
+    for (var i = 0; i < N * N; i++) cells.push({ p: Math.random() * Math.PI * 2, s: .4 + Math.random() * 1.2 });
+    var GOLD = '#D4B36A', LINE = '#243352', BG = '#101A2E';
+    function size() {
+      var r = cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 2);
+      W = r.width; cv.width = r.width * d; cv.height = r.height * d; ctx.setTransform(d, 0, 0, d, 0, 0);
+    }
+    function draw(now) {
+      var t = (now - t0) / 1000;
+      ctx.clearRect(0, 0, W, W);
+      var pad = W * .1, die = W - pad * 2;
+      ctx.strokeStyle = GOLD; ctx.lineWidth = 1;
+      for (var k = 0; k < 4; k++) {
+        var h = die * .18, y = pad + die * .06 + k * (die * .22);
+        [pad - W * .065, pad + die + W * .015].forEach(function (x) {
+          ctx.globalAlpha = .55; ctx.strokeRect(x, y, W * .05, h);
+          ctx.globalAlpha = .12; ctx.fillStyle = GOLD; ctx.fillRect(x, y, W * .05, h);
+        });
+      }
+      ctx.globalAlpha = 1; ctx.fillStyle = BG; ctx.fillRect(pad, pad, die, die);
+      ctx.strokeStyle = GOLD; ctx.lineWidth = 1.5; ctx.strokeRect(pad, pad, die, die);
+      var g = die * .06, cs = (die - g * 2) / N;
+      for (var yy = 0; yy < N; yy++) for (var xx = 0; xx < N; xx++) {
+        var c = cells[yy * N + xx];
+        var a = reduce ? (.2 + .5 * ((xx * 7 + yy * 13) % 10) / 10) : (.1 + .6 * Math.max(0, Math.sin(t * c.s + c.p + (xx + yy) * .25)));
+        var px = pad + g + xx * cs, py = pad + g + yy * cs;
+        ctx.globalAlpha = a; ctx.fillStyle = GOLD; ctx.fillRect(px + cs * .12, py + cs * .12, cs * .76, cs * .76);
+        ctx.globalAlpha = .6; ctx.strokeStyle = LINE; ctx.lineWidth = .5; ctx.strokeRect(px + cs * .12, py + cs * .12, cs * .76, cs * .76);
+      }
+      ctx.globalAlpha = .6; ctx.strokeStyle = GOLD;
+      for (var p = 0; p < 18; p++) { var x2 = pad + die * .05 + p * (die * .9 / 17); ctx.beginPath(); ctx.moveTo(x2, pad + die); ctx.lineTo(x2, pad + die + W * .04); ctx.stroke(); }
+      ctx.globalAlpha = 1;
+      if (!reduce) requestAnimationFrame(draw);
+    }
+    size();
+    window.addEventListener('resize', function () { size(); if (reduce) draw(performance.now()); });
+    requestAnimationFrame(draw);
+  })();
+  }
+
+// ---- 2. Decode: text scrambles in like a terminal, keeping inline markup.
+var GLYPHS = '01<>/[]{}#%$&*+=ABCDEF0123456789';
+function decode(el, dur) {
+  if (el.dataset.done) return; el.dataset.done = 1;
+  var walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [], n;
+  while ((n = walker.nextNode())) if (n.nodeValue.trim()) nodes.push({ n: n, v: n.nodeValue });
+  el.classList.add('dec');
+  var start = performance.now(); dur = dur || 900;
+  (function tick(now) {
+    var p = Math.min(1, (now - start) / dur);
+    nodes.forEach(function (o) {
+      var keep = Math.floor(o.v.length * p), out = o.v.slice(0, keep);
+      for (var i = keep; i < o.v.length; i++) out += o.v[i] === ' ' ? ' ' : GLYPHS[(Math.random() * GLYPHS.length) | 0];
+      o.n.nodeValue = out;
+    });
+    if (p < 1) requestAnimationFrame(tick); else nodes.forEach(function (o) { o.n.nodeValue = o.v; });
+  })(start);
+}
+// ---- 3. Count-up for the numbers strip.
+function countUp(el) {
+  if (el.dataset.done) return; el.dataset.done = 1;
+  var src = el.textContent, nums = src.match(/\d+/g); if (!nums) return;
+  var start = performance.now(), dur = 1200;
+  (function tick(now) {
+    var p = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - p, 3), i = 0;
+    el.textContent = src.replace(/\d+/g, function (m) { return String(Math.round(+nums[i++] * e)); });
+    if (p < 1) requestAnimationFrame(tick); else el.textContent = src;
+  })(start);
+}
+if (!REDUCE && 'IntersectionObserver' in window) {
+  var io = new IntersectionObserver(function (es) {
+    es.forEach(function (en) {
+      if (!en.isIntersecting) return;
+      if (en.target.hasAttribute('data-count')) countUp(en.target); else decode(en.target);
+      io.unobserve(en.target);
+    });
+  }, { threshold: .35 });
+  document.querySelectorAll('[data-decode],[data-count]').forEach(function (el) { io.observe(el); });
+}
+
+// ---- 4. Scroll scenes (GSAP + ScrollTrigger). Content stays visible if these never load.
+if (!REDUCE && window.gsap && window.ScrollTrigger) {
+  gsap.registerPlugin(ScrollTrigger);
+  gsap.to('#progress', { scaleX: 1, ease: 'none', scrollTrigger: { start: 0, end: 'max', scrub: true } });
+  if (GL) {
+    gsap.to(GL, { assemble: 1, duration: 2.2, ease: 'expo.out', delay: .2 });
+    gsap.to(GL, { scatter: 1, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true } });
+  }
+  var hud = { sm: 0, tf: 0 };
+  gsap.to(hud, { sm: 144, tf: 1979, duration: 2, ease: 'power3.out', delay: .4, onUpdate: function () {
+    document.getElementById('hudSm').textContent = Math.round(hud.sm);
+    document.getElementById('hudTf').textContent = Math.round(hud.tf).toLocaleString('en-US');
+  } });
+  if (WIDE) {
+    // hero hands off: text lifts and fades while the particles blow apart
+    gsap.to('.hero .wrap > div:first-child', { y: -120, opacity: 0, ease: 'none', scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true, pin: false } });
+    // section titles wipe in
+    gsap.utils.toArray('.sec-head').forEach(function (h) {
+      gsap.from(h, { clipPath: 'inset(0 100% 0 0)', ease: 'none', scrollTrigger: { trigger: h, start: 'top 85%', end: 'top 55%', scrub: true } });
+    });
+    // Field work: pinned scene, cards fly in from opposite sides
+    var cs = gsap.utils.toArray('.case');
+    var tl = gsap.timeline({ scrollTrigger: { trigger: '.cases', start: 'top 72%', end: '+=520', scrub: .6 } });
+    tl.from(cs[0], { xPercent: -30, rotateY: 18, opacity: 0, transformPerspective: 900 }, 0)
+      .from(cs[1], { xPercent: 30, rotateY: -18, opacity: 0, transformPerspective: 900 }, .15);
+    // f(x) feature: iris opens and the card scales up into place
+    gsap.from('.feature', { clipPath: 'circle(8% at 70% 50%)', scale: .9, ease: 'none', scrollTrigger: { trigger: '.feature', start: 'top 90%', end: 'top 35%', scrub: true } });
+    gsap.from('.calcbox > div', { opacity: 0, x: 20, stagger: .12, scrollTrigger: { trigger: '.feature', start: 'top 55%' } });
+    // builds grid: staggered rise
+    gsap.from('.bgrid .b', { y: 60, opacity: 0, stagger: .08, ease: 'power3.out', duration: .9, scrollTrigger: { trigger: '.bgrid', start: 'top 80%' } });
+    // stats: lines draw
+    gsap.from('.stats .s', { opacity: 0, y: 30, stagger: .1, duration: .8, scrollTrigger: { trigger: '.stats', start: 'top 85%' } });
+    gsap.from('.goldrule', { scaleX: 0, transformOrigin: '50% 50%', duration: 1.4, ease: 'expo.out', scrollTrigger: { trigger: '.goldrule', start: 'top 90%' } });
+    gsap.from('.logrow', { opacity: 0, x: -30, stagger: .08, scrollTrigger: { trigger: '.log', start: 'top 80%' } });
+  } else {
+    gsap.utils.toArray('.case,.feature,.bgrid .b').forEach(function (el) {
+      gsap.from(el, { y: 40, opacity: 0, duration: .8, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 88%' } });
+    });
+  }
+}
+
+// ---- 5. Timeline bars grow when the section scrolls into view.
 (function () {
   var tl = document.querySelector('.tl-anim');
   if (!tl) return;
   if (!('IntersectionObserver' in window)) { tl.classList.add('in'); return; }
-  var io = new IntersectionObserver(function (entries) {
-    if (entries[0].isIntersecting) { tl.classList.add('in'); io.disconnect(); }
+  var o = new IntersectionObserver(function (entries) {
+    if (entries[0].isIntersecting) { tl.classList.add('in'); o.disconnect(); }
   }, { threshold: 0.3 });
-  io.observe(tl);
+  o.observe(tl);
 })();
+});
 </script>
 </body>
 </html>

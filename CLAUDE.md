@@ -40,8 +40,8 @@
 
 ### 首页 `index.html` 各区块(从上到下)
 
-1. **导航**:`MARK KHAW` + Work / Builds / Path / Notes / Contact + "CV ↓" 按钮(手机上只留 CV)
-2. **首屏 `.hero`**:状态行 + 一句主张(`numbers` 金色斜体)+ 公式框(effective cost)+ 两个按钮(View work、Try f(x))。右边是会发光的 GPU 芯片 canvas 和朱色印章「見積」;开启 reduced motion 时芯片静止
+1. **导航**:小方块 `MK` 标志 + `/ genai·sa`(不再放大号名字)+ Work / Builds / Path / Notes / Contact + "CV ↓" 按钮(手机上只留 CV)。页面顶端有一条金色滚动进度条
+2. **首屏 `.hero`**:状态行 + 一句主张(`numbers` 金色斜体)+ 公式框(effective cost)+ 两个按钮(View work、Try f(x))。右边是 three.js 的 3D 粒子 GPU(粒子从四散聚合成芯片,跟着鼠标转动,往下滚动时散开),旁边有 HUD 数字和朱色印章「見積」。three.js 载入失败或开启 reduced motion 时,退回 2D canvas 芯片
 3. **平台和地区 `.trust`**:做过的平台(纯文字,不放 logo);客户地区为马来西亚、印尼、越南、泰国、日本、韩国,只写名字,不用国旗
 4. **数字条 `.stats`**:4 个金色大数字
 5. **Field work `#work`**:2 个客户案例卡片,每张卡顶部一个金色大数字
@@ -52,7 +52,8 @@
    - 2026-12 起不再有首屏轮播;SGJobRadar 已从首页隐藏,仓库和它自己的 Pages 网址仍在
 7. **The path so far `#log`**:
    - 时间线图 `.tl`:工作和学历两条轨道,颜色代表方向(数据灰 `var(--mute)` → 云绿 `var(--ok)` → GenAI 金 `var(--gold)`)。位置是按 2019-01 到 2026-12 共 96 个月算的百分比,写死在 HTML 里
-   - 下面是经历文字列表 `.logrow` 和证书卡片 `.cert`(右上角的缩写来自 `data-k`)
+   - 时间线标签写职位(Data scientist、Systems analyst、Cloud SA、GenAI SA、BSc / MSc),不写公司名
+   - 下面是经历文字列表 `.logrow`:职位在前,公司/学校用小号灰字 `.co` 跟在后面;证书卡片 `.cert` 右上角的缩写来自 `data-k`
    - 注意:"Now" 竖线目前固定在 2026 年 11 月,坐标轴只到 2026 年。进入 2027 年前要把范围和所有百分比一起重算
 8. **Notes `#notes`**:自动列出最新 3 篇笔记。这是首页唯一用到 Jekyll 模板(Liquid)的地方,所以 `index.html` 开头有一段空的 front matter(`layout: null`)
    - 因此在 `index.html` 的 CSS/JS 里不要写 `{{` 或 `{%`,否则会被 Jekyll 当成模板处理
@@ -94,7 +95,13 @@
   - 绿 #8FC1A0 用于 "Shipped" 状态和时间线里的"云";灰 #7F879C 用于次要文字和"数据"
 - 字体:英文标题 Cormorant Garamond(大号、可用斜体强调一个词);汉字印章 Noto Serif JP;正文 IBM Plex Sans;数字、标签 IBM Plex Mono
   - 中文正文退回系统中文字体;f(x) 页面的中文标题用 Noto Serif SC
-- 风格:深色、金色细线、2px 小圆角、标题前的金色竖排汉字(実戦 / 作品 / 歩み / 手記);动效克制(进场上浮、芯片微光、悬停轻抬)
+- 风格:深色、金色细线、2px 小圆角、64px 蓝图网格底纹、标题前的金色竖排汉字(実戦 / 作品 / 歩み / 手記)
+- 动效(科技感):
+  - 库:GSAP 3.12.5 + ScrollTrigger、three.js r128,都从 cdnjs 载入(`defer`),主脚本在 `DOMContentLoaded` 后执行
+  - 标题、案例大数字、页脚邮箱带 `data-decode`:进入画面时像终端一样乱码解码出现
+  - 数字条带 `data-count`:从 0 跳到目标值
+  - 桌面(>900px)才有滚动场景:标题从左擦出、两张案例卡从两侧 3D 飞入、f(x) 卡片圆形遮罩展开、作品卡依次升起;手机只有简单的上浮
+  - 所有动画都是"从隐藏到可见",库载入失败时内容照样完整显示;开启 reduced motion 时全部关闭
 - 笔记页面(`assets/blog.css`)和 f(x) 页面用同一套颜色和字体
 - 必须支持 prefers-reduced-motion,手机版不能横向滚动
 - 新作品:放进 Builds 网格;特别重要的可以换掉 `.feature` 大卡片
