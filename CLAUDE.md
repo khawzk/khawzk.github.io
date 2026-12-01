@@ -68,10 +68,10 @@
 
 | 子项目 | 网址 | 部署方式 | 本站怎么用 |
 | --- | --- | --- | --- |
-| [ModelStudio](https://github.com/khawzk/ModelStudio) | `/ModelStudio/` | 推送到 main 时,Actions(`pages.yml`)发布 `docs/` 目录 | Builds 列表第 1 行,名为 "Multimodal model console (demo)"。链接指向 GitHub 代码,不指向需要输入 key 的线上页面 |
-| [SGJobRadar](https://github.com/khawzk/SGJobRadar) | `/SGJobRadar/dashboard/` | Actions 每周一 01:00 UTC 抓数据并提交,`deploy-pages.yml` 发布整个仓库 | 目前首页不引用(2026-12 隐藏)。要放回来,可参考 git 历史里展示台第 3 页和读取 `latest.json` 的脚本 |
-| [AISmallRouter](https://github.com/khawzk/AISmallRouter) | 只有仓库,没有 Pages | — | 展示台第 2 页和 Builds 第 2 行,链接到仓库 |
-| [RAG-LLM](https://github.com/khawzk/RAG-LLM)、[WhatZkEat](https://github.com/khawzk/WhatZkEat) | 只有仓库,没有 Pages | — | Builds 第 4、5 行,链接到仓库 |
+| [ModelStudio](https://github.com/khawzk/ModelStudio) | `/ModelStudio/` | 推送到 main 时,Actions(`pages.yml`)发布 `docs/` 目录 | Builds 网格第 01 张卡,名为 "Multimodal model console (demo)"。链接指向 GitHub 代码,不指向需要输入 key 的线上页面 |
+| [SGJobRadar](https://github.com/khawzk/SGJobRadar) | `/SGJobRadar/dashboard/` | Actions 每周一 01:00 UTC 抓数据并提交,`deploy-pages.yml` 发布整个仓库 | 目前首页不引用(2026-12 隐藏)。要放回来,可参考 git 历史里旧版首页读取 `latest.json` 的脚本 |
+| [AISmallRouter](https://github.com/khawzk/AISmallRouter) | 只有仓库,没有 Pages | — | Builds 网格第 02 张卡,链接到仓库 |
+| [RAG-LLM](https://github.com/khawzk/RAG-LLM)、[WhatZkEat](https://github.com/khawzk/WhatZkEat) | 只有仓库,没有 Pages | — | Builds 网格第 04、05 张卡,链接到仓库 |
 
 改这些仓库的名字,或者关掉它们的 Pages,本站对应的链接就会失效。
 
