@@ -35,13 +35,13 @@
 | `_data/i18n.yml` | 笔记页面的中英界面文字和日期格式 |
 | `assets/blog.css` | 笔记页面样式,颜色和字体变量与 `index.html` 相同 |
 | `_config.yml` | Jekyll 配置:文章网址 `/blog/:year/:month/:title/`、RSS 插件、文章默认值 |
-| `fx/index.html` | f(x) GPU 选卡页面 `/fx/`(紺地金泥,和首页同一套):20 张卡的命名、显存×带宽地图、选卡计算器、评分和总表。纯静态,没有 front matter,不经过 Jekyll 模板;中英双语,右上角切换,默认跟随浏览器语言,`#zh` / `#en` 可指定 |
+| `fx/index.html` | f(x) GPU 选卡页面 `/fx/`(仍是旧的紺地金泥配色,尚未改成首页的新风格):20 张卡的命名、显存×带宽地图、选卡计算器、评分和总表。纯静态,没有 front matter,不经过 Jekyll 模板;中英双语,右上角切换,默认跟随浏览器语言,`#zh` / `#en` 可指定 |
 | `README.md` | 写笔记和本地预览的说明(构建时排除,不会发布) |
 
 ### 首页 `index.html` 各区块(从上到下)
 
-1. **导航**:小方块 `MK` 标志 + `/ genai·sa`(不再放大号名字)+ Work / Builds / Path / Notes / Contact + "CV ↓" 按钮(手机上只留 CV)。页面顶端有一条金色滚动进度条
-2. **首屏 `.hero`**:状态行 + 一句主张(`numbers` 金色斜体)+ 公式框(effective cost)+ 两个按钮(View work、Try f(x))。右边是 three.js 的 3D 粒子 GPU(打开时粒子慢慢聚合成芯片,随鼠标轻微转动),旁边有 HUD 数字。three.js 载入失败或开启 reduced motion 时,退回 2D canvas 芯片
+1. **导航**:白色圆形 `MK` 标志 + `/ genai·sa`(不再放大号名字)+ Work / Builds / Path / Notes / Contact 胶囊按钮 + 白色实心 "CV ↓" 按钮(手机上只留 CV)。页面顶端有一条青→黄绿→橙渐变的滚动进度条
+2. **首屏 `.hero`**:胶囊状态行 + 一句主张(`numbers` 用灰蓝色 `--em` 强调,不用斜体)+ 公式框(effective cost)+ 两个胶囊按钮(View work、Try f(x))。右边是 2D canvas 画的发光 ASCII 字符 GPU(`2 = t * +` 拼成芯片、HBM 和针脚;打开时字符慢慢聚合,之后轻微闪烁、随鼠标轻微偏移;离开画面时暂停),旁边有 HUD 数字。开启 reduced motion 时直接画出静态芯片。不再用 three.js
 3. **平台和地区 `.trust`**:做过的平台(纯文字,不放 logo);客户地区为马来西亚、印尼、越南、泰国、日本、韩国,只写名字,不用国旗
 4. **数字条 `.stats`**:4 个金色大数字
 5. **Field work `#work`**:2 个客户案例卡片,每张卡顶部一个金色大数字
@@ -91,21 +91,23 @@
   jekyll serve
   ```
 
-## 设计规范(2026-12 起:紺地金泥,只有深色)
-- 配色:紺底 #0B1322(卡片 #101A2E / #16223A),米白文字 #ECE8DD,金 #D4B36A 为主色(深金 #A88A47 用于细线)
-  - 朱 #E0674C 只用在印章、状态圆点和时间线的 "Now"
-  - 绿 #8FC1A0 用于 "Shipped" 状态和时间线里的"云";灰 #7F879C 用于次要文字和"数据"
-- 字体:英文标题 Cormorant Garamond(大号、可用斜体强调一个词);正文 IBM Plex Sans;数字、标签 IBM Plex Mono
+## 设计规范(2026-12 起:深蓝 · ASCII 发光,只有深色)
+- 配色:深蓝底 #0A1733(卡片 #0F2147 / #152B57,线 #1E3461 / #2A457A),页面左上角有 #1B3A6B 的渐变光、右下角压暗到 #050B24
+  - 文字白 #F3F6FF,次要文字 #A9B6D3,灰 #7F93BB;标题里强调的词用灰蓝 #8EA3C9(`--em`),不用斜体
+  - 强调色是发光黄绿 #D8F57A(CSS 变量仍叫 `--gold`,方便沿用旧规则):编号、状态点、计算结果、In progress
+  - 橙 #FF9D5C(`--shu`)只用在时间线的 "Now";青 #7FD0FF(`--ok`)用于 "Shipped" 状态和时间线里的"云"
+  - ASCII 图案的颜色从中心黄绿 → 黄 → 橙 → 青 → 淡蓝渐变
+- 字体:英文标题 Inter Tight 细体(300,字距略收紧);正文 IBM Plex Sans;数字、标签、ASCII 图案 IBM Plex Mono
   - 中文正文退回系统中文字体;f(x) 页面的中文标题用 Noto Serif SC
-- 风格:深色、金色细线、2px 小圆角、64px 蓝图网格底纹、标题前的小号金框编号(01–04)
+- 风格:深色、胶片颗粒(`body::before`,SVG 噪点)、160px 淡蓝宽网格线、卡片 16px 圆角(`--r`)、按钮和标签全圆角胶囊(`--pill`)、白色实心主按钮、标题前的胶囊编号(01–04)
 - 不放日文或汉字装饰(印章、竖排字都已拿掉,2026-12)
 - 动效(克制的科技感,2026-12 调低过一次,不要再加浮夸效果):
-  - 库:GSAP 3.12.5 + ScrollTrigger、three.js r128,都从 cdnjs 载入(`defer`),主脚本在 `DOMContentLoaded` 后执行
-  - 首屏粒子芯片慢慢聚合、随鼠标轻微转动;顶部金色滚动进度条
+  - 库:GSAP 3.12.5 + ScrollTrigger,从 cdnjs 载入(`defer`),主脚本在 `DOMContentLoaded` 后执行
+  - 首屏 ASCII 芯片慢慢聚合、轻微闪烁、随鼠标轻微偏移;顶部渐变滚动进度条
   - 数字条带 `data-count`:从 0 跳到目标值
   - 卡片(案例、f(x)、作品、证书)进入画面时轻轻上浮一次;不做文字解码、3D 飞入、遮罩展开、滚动散开
   - 所有动画都是"从隐藏到可见",库载入失败时内容照样完整显示;开启 reduced motion 时全部关闭
-- 笔记页面(`assets/blog.css`)和 f(x) 页面用同一套颜色和字体
+- 笔记页面(`assets/blog.css`)用同一套颜色和字体。f(x) 页面(`fx/index.html`)目前还是旧的紺地金泥配色,之后单独改
 - 必须支持 prefers-reduced-motion,手机版不能横向滚动
 - 新作品:放进 Builds 网格;特别重要的可以换掉 `.feature` 大卡片
 
